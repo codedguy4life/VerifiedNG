@@ -28,6 +28,7 @@ const createAccount = async (req, res, role) => {
       skills,
       state,
       city,
+      country,
       voucherName,
       voucherPhone,
       profilePhoto,
@@ -55,6 +56,10 @@ const createAccount = async (req, res, role) => {
       return res.status(400).json({ message: "Please check your reference details and confirm they agreed to be contacted." });
     }
 
+    // Older clients may omit country; the updated signup forms collect it.
+    if (country !== undefined && (typeof country !== "string" || !country.trim() || country.trim().length > 80)) {
+      return res.status(400).json({ message: "Choose a valid country (80 characters or fewer)." });
+    }
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = phone.trim();
 
@@ -87,6 +92,7 @@ const createAccount = async (req, res, role) => {
       skills: skills || [],
       state: state || "",
       city: city || "",
+      country: typeof country === "string" ? country.trim() : "Nigeria",
       voucherName: voucherName || "",
       voucherPhone: voucherPhone || "",
       referenceConsentAt: hasReference ? new Date() : null,
@@ -112,6 +118,7 @@ const createAccount = async (req, res, role) => {
         phone: newUser.phone,
         state: newUser.state,
         city: newUser.city,
+        country: newUser.country,
         availability: newUser.availability,
         experienceYears: newUser.experienceYears,
         price: newUser.price,
@@ -219,6 +226,7 @@ const login = async (req, res) => {
         bio: user.bio,
         state: user.state,
         city: user.city,
+        country: user.country || "Nigeria",
         phone: user.phone,
         profilePhoto: user.profilePhoto,
         rating: user.rating || 0,
