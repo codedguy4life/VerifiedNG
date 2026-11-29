@@ -135,6 +135,7 @@ export default function App() {
     () => localStorage.getItem("verifiedng-area") || "",
   );
   const [posts, setPosts] = useState([]);
+  const [activityPost, setActivityPost] = useState(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -394,9 +395,8 @@ export default function App() {
       return false;
     }
   }
-  async function editPost(post) {
-    const text = window.prompt("Edit your post", post.text);
-    if (text === null || !text.trim()) return;
+  async function editPost(post, text) {
+    if (text.length > 2000 || (!text.trim() && !post.imageUrl && !post.videoUrl)) return false;
     try {
       await api(`/api/community/posts/${encodeURIComponent(post._id)}`, {
         method: "PUT",
@@ -404,8 +404,10 @@ export default function App() {
       });
       await loadFeed({ requestedPage: page });
       setMessage("Post updated.");
+      return true;
     } catch (cause) {
       setError(cause.message);
+      return false;
     }
   }
   async function sharePostPublicly(post) {
@@ -485,15 +487,8 @@ export default function App() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("verifiedng-area");
-    setArea("");
-    setUnreadSaleCount(0);
-    setUnreadNotificationCount(0);
-    setToken(null);
-    setUser(null);
-    setPosts([]);
-    setProfileEditorOpen(false);
-    setPostingBlocked(false);
-    window.history.replaceState(null, "", "/");
+    // Navigate before changing React state so there is no flash of the newer marketing page.
+    window.location.replace("/");
   }
   function chooseArea() {
     const nextArea = window.prompt(
@@ -541,6 +536,28 @@ export default function App() {
     } else setMessage("");
   }
 
+  async function openActivityPost(postId) {
+    try {
+      const result = await api("/api/community/posts/" + encodeURIComponent(postId));
+      if (!result.post) throw new Error("Post unavailable.");
+      setActivityPost(result.post);
+      setScope("for-you");
+      setCurrentView("home");
+      setActiveTab("home");
+      setMessage("Showing the post from your notification.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (cause) {
+      // Keep the notifications page available if the post was deleted or restricted.
+      throw new Error(cause.message || "This post is no longer available.");
+    }
+  }
+  function openActivityGroup(groupId) {
+    setRecommendedItem({ type: "groups", _id: groupId });
+    setCurrentView("groups");
+    setActiveTab("home");
+    setMessage("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   function openNotifications() {
     setActiveTab("home");
     setCurrentView("notifications");
@@ -648,7 +665,8 @@ export default function App() {
     "/terms": "terms", "/contact": "contact",
   };
   if (!resetMode && publicInfo[path]) return <PublicSite page={publicInfo[path]} loggedIn={Boolean(token)} theme={theme} onThemeChange={changeTheme} />;
-  if (!resetMode && !token && (path === "/" || (path === "/app" && !window.location.search))) return <PublicSite page="home" theme={theme} onThemeChange={changeTheme} />;
+  if (!resetMode && !token && path === "/") return null; // The classic homepage is served as static HTML, never a React marketing fallback.
+  if (!resetMode && !token && path === "/app" && !window.location.search) return <AuthGate theme={theme} onThemeChange={changeTheme} onAuthenticated={onAuthenticated} />;
   if (!resetMode && !token && path === "/become-a-provider") return <PublicSite page="become-a-provider" theme={theme} onThemeChange={changeTheme} />;
   if (!token || resetMode) {
     return <AuthGate theme={theme} onThemeChange={changeTheme} onAuthenticated={onAuthenticated} onResetFinished={() => {
@@ -742,7 +760,8 @@ export default function App() {
       )}
       {currentView !== "home" && currentView !== "notifications" ? (
         <main key={currentView} className={currentView === "local-news" ? "section-page section-page-map" : "section-page"}>
-          {["search", "sale", "faves"].includes(currentView) ? (
+          {["search", "sale", "faves", "provider-apply", "provider-profile"].includes(currentView) ? (
+            ["provider-apply", "provider-profile"].includes(currentView) ? null :
             <button className="back-button subtle-back section-compact-back" type="button" onClick={returnHome}><ArrowLeft size={16} /> Back</button>
           ) : (
           <header className="section-page-header">
@@ -1087,6 +1106,8 @@ export default function App() {
             filter={notificationFilter}
             onOpenLocalNews={() => setCurrentView("local-news")}
             onOpenHireRequests={() => { setCurrentView("hire-requests"); setActiveTab("home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            onOpenPost={openActivityPost}
+            onOpenGroup={openActivityGroup}
             onNotificationChange={refreshUnreadNotifications}
           />
         </main>
@@ -1165,8 +1186,14 @@ export default function App() {
                 </p>
               </div>
             )}
+            {activityPost && (
+              <section className="activity-highlight" aria-label="Post from your notification">
+                <div className="activity-highlight-bar"><strong>Post from your notification</strong><button type="button" onClick={() => setActivityPost(null)}>Close</button></div>
+                <PostCard post={activityPost} currentUser={user} onReach={reactToPost} onComment={addComment} onEdit={editPost} onSharePublic={sharePostPublicly} onDelete={deletePost} onReport={reportPost} />
+              </section>
+            )}
             <div className="posts-list">
-              {posts.map((post) => (
+              {posts.filter((post) => post._id !== activityPost?._id).map((post) => (
                 <PostCard
                   key={post._id}
                   post={post}

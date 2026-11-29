@@ -5,6 +5,7 @@ const { searchCommunity } = require("../controllers/communityDiscoveryController
 const {
   createPost,
   getFeed,
+  getPost,
   addComment,
   toggleReaction,
   updatePost,
@@ -16,6 +17,7 @@ router.use(protect);
 router.get("/feed", getFeed);
 router.get("/search", searchCommunity);
 router.post("/posts", createPost);
+router.get("/posts/:postId", getPost);
 router.post("/posts/:postId/comments", addComment);
 router.post("/posts/:postId/reactions", toggleReaction);
 router.put("/posts/:postId", updatePost);
