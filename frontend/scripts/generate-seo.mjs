@@ -82,7 +82,7 @@ try {
   }
   for (const [pathname, label] of Object.entries(PRIVATE_ROUTES)) {
     const html = buildHtml(pathname, {
-      title: label + " | VerifiedNG",
+      title: pathname === "/app" ? label : label + " | VerifiedNG",
       description: "Use your VerifiedNG account to access the community.",
       index: false
     });
