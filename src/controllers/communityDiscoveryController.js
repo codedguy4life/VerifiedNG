@@ -16,10 +16,13 @@ function locationFilter(area) {
     ] };
   }
   if (parts.length > 1) {
-    return {
-      "location.city": new RegExp("^" + escapeRegex(parts[0]) + "$", "i"),
-      "location.state": new RegExp("^" + escapeRegex(parts[parts.length - 1]) + "$", "i"),
-    };
+    return { $and: [
+      { "location.city": new RegExp("^" + escapeRegex(parts[0]) + "$", "i") },
+      { $or: [
+        { "location.state": new RegExp("^" + escapeRegex(parts[1]) + "$", "i") },
+        countryFilter("location.country", parts[1]),
+      ] },
+    ] };
   }
   const match = new RegExp("^" + escapeRegex(parts[0]) + "$", "i");
   return { $or: [{ "location.city": match }, { "location.state": match }] };
