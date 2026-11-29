@@ -1087,6 +1087,26 @@ export default function App() {
             filter={notificationFilter}
             onOpenLocalNews={() => setCurrentView("local-news")}
             onOpenHireRequests={() => { setCurrentView("hire-requests"); setActiveTab("home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            onOpenActivity={(item) => {
+              setRecommendedItem(null);
+              setSaleInboxRequested(false);
+              if (item.destination === "groups" && item.targetId) {
+                setRecommendedItem({ type: "groups", _id: item.targetId });
+                setCurrentView("groups");
+              } else if (item.destination === "sale") {
+                setSaleInboxRequested(true);
+                setCurrentView("sale");
+                setActiveTab("sale");
+              } else if (item.destination === "verification" || item.destination === "provider-apply") {
+                setCurrentView(item.destination);
+                setActiveTab("home");
+              } else {
+                setScope("for-you");
+                setCurrentView("home");
+                setActiveTab("home");
+              }
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
             onNotificationChange={refreshUnreadNotifications}
           />
         </main>
