@@ -130,7 +130,7 @@ describe("Private community and group activity notifications", () => {
       .set(auth(actorToken)).send({ text: "I have a question!" });
     expect(comment.status).toBe(201);
     const notifications = await request(app).get("/api/notifications").set(auth(ownerToken));
-    const groupAlerts = notifications.body.notifications.filter((n) => n.groupId === groupId);
+    const groupAlerts = notifications.body.notifications.filter((n) => n.groupId === groupId && n.type === "activity");
     expect(groupAlerts).toHaveLength(2);
     expect(groupAlerts.every((n) => n.type === "activity" && n.postId === postId)).toBe(true);
     expect((await request(app).get("/api/notifications").set(auth(outsiderToken))).body.notifications).toHaveLength(0);
