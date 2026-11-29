@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const User = require("../models/user");
 const Group = require("../models/NeighbourhoodGroup");
 const GroupPost = require("../models/GroupPost");
+const { notifyActivity, removeActivity } = require("../services/activityNotifications");
 
 const categories = ["General", "Neighbourhood", "Business", "Learning", "Family", "Sports", "Interests"];
 const escape = (value) => String(value).replace(/[^a-zA-Z0-9\s-]/g, "");
@@ -90,12 +91,15 @@ async function joinGroup(req, res) {
     const viewer = await verified(req, res);
     if (!viewer) return;
     if (!validId(req.params.id)) return res.status(404).json({ message: "Group not found." });
-    const group = await Group.findOneAndUpdate(
-      { _id: req.params.id, isActive: true },
+    const joined = await Group.findOneAndUpdate(
+      { _id: req.params.id, isActive: true, members: { $ne: req.user.id } },
       { $addToSet: { members: req.user.id } },
       { new: true },
     );
+    const group = joined || await Group.findOne({ _id: req.params.id, isActive: true });
     if (!group) return res.status(404).json({ message: "Group not found." });
+    if (joined) await notifyActivity({ recipientId: group.creator, actorId: req.user.id, type: "group_join",
+      targetId: group._id, dedupeKey: "group:join:" + String(group._id) + ":" + String(req.user.id) });
     res.json({ message: "You joined the group.", memberCount: group.members.length });
   } catch (error) { console.error("Groups join:", error); res.status(500).json({ message: "Could not join group." }); }
 }
@@ -149,6 +153,10 @@ async function react(req, res) {
     const added = !post.reactions.some((item) => String(item) === String(req.user.id));
     if (added) post.reactions.push(req.user.id); else post.reactions.pull(req.user.id);
     await post.save();
+    const dedupeKey = "group:like:" + String(post._id) + ":" + String(req.user.id);
+    if (added) await notifyActivity({ recipientId: post.author, actorId: req.user.id, type: "group_like",
+      targetId: post.group, dedupeKey });
+    else await removeActivity(dedupeKey);
     res.json({ reacted: added, reactionCount: post.reactions.length });
   } catch (error) { console.error("Groups react:", error); res.status(500).json({ message: "Could not react." }); }
 }
@@ -159,6 +167,8 @@ async function comment(req, res) {
     if (!text || text.length > 1000) return res.status(400).json({ message: "Write a comment of 1–1,000 characters." });
     post.comments.push({ text, author: req.user.id });
     await post.save();
+    await notifyActivity({ recipientId: post.author, actorId: req.user.id, type: "group_comment",
+      targetId: post.group, dedupeKey: "group:comment:" + String(post.comments[post.comments.length - 1]._id) });
     res.status(201).json({ message: "Comment added." });
   } catch (error) { console.error("Groups comment:", error); res.status(500).json({ message: "Could not add comment." }); }
 }
