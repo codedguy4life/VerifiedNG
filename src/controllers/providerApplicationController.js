@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const User = require("../models/user");
 const ProviderApplication = require("../models/ProviderApplication");
 const { sendProviderDecisionEmail } = require("../services/providerDecisionEmail");
+const { notifyActivity } = require("../services/activityNotifications");
 
 // Use the same immutable admin account-ID allowlist as community verification.
 // Public signup cannot choose or spoof these IDs.
@@ -176,6 +177,8 @@ async function review(req, res) {
         console.error("Provider decision email delivery:", mailError.code || mailError.name || "MAIL_ERROR");
       }
     }
+    await notifyActivity({ recipientId: item.user, type: "provider_review", targetId: item._id,
+      status: decision, dedupeKey: "provider:review:" + String(item._id) + ":" + new Date(item.reviewedAt).getTime() });
     return res.json({
       message: decision === "approved"
         ? "Provider approved. Their account now has provider access."
