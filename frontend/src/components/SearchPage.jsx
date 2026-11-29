@@ -65,9 +65,8 @@ export default function SearchPage({ area = "", user, initialTab = "all", mode =
             params.set("state", parts[1]);
             params.set("location", parts[0]);
           } else if (parts.length > 1) {
-            // Two parts can be a city and region OR a city and country.
+            // Two parts may mean city + region or city + country. Do not misclassify either.
             params.set("location", parts[0]);
-            params.set("country", parts.at(-1));
           } else if (parts.length) params.set("location", parts[0]);
         }
         jobs.push(api("/api/providers" + (params.size ? "?" + params : ""), { signal: abort.signal })
