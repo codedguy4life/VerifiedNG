@@ -366,6 +366,7 @@ function CreateSaleItem({ categories, user, onEditProfile, onClose, onCreated })
   const [category, setCategory] = useState("");
   const [subcategory, setSubcategory] = useState("");
   const [price, setPrice] = useState("");
+  const [currency, setCurrency] = useState(user?.country?.toLowerCase() === "nigeria" ? "NGN" : "USD");
   const [photo, setPhoto] = useState(null);
   const [approximateLocation, setApproximateLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState("");
