@@ -39,7 +39,7 @@ async function ask(req, res) {
     ]);
     function rank(items, kind) {
       return items.map((item) => ({ item, score: (local(item) && equal(item.city, viewer.city) ? 6 : 0) + (local(item) && equal(item.state, viewer.state) ? 3 : 0) + (item.isVerified ? 1 : 0) + (kind === "providers" && item.rating > 0 ? 0.5 : 0) }))
-        .filter((row) => !viewer.state && !viewer.city || local(row.item))
+        .filter((row) => (!viewer.state && !viewer.city) || local(row.item))
         .sort((a, b) => b.score - a.score)
         .slice(0, 4)
         .map(({ item }) => ({ type: kind, ...item }));
