@@ -60,9 +60,14 @@ export default function SearchPage({ area = "", user, initialTab = "all", mode =
         if (!browse) params.set("search", q);
         if (onlyArea && (incomingArea || area)) {
           const parts = (incomingArea || area).split(",").map((part) => part.trim()).filter(Boolean);
-          if (parts.length > 1) {
-            params.set("state", parts.at(-1));
+          if (parts.length >= 3) {
+            params.set("country", parts.slice(2).join(", "));
+            params.set("state", parts[1]);
             params.set("location", parts[0]);
+          } else if (parts.length > 1) {
+            // Two parts can be a city and region OR a city and country.
+            params.set("location", parts[0]);
+            params.set("country", parts.at(-1));
           } else if (parts.length) params.set("location", parts[0]);
         }
         jobs.push(api("/api/providers" + (params.size ? "?" + params : ""), { signal: abort.signal })
