@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const User = require("../models/user");
 const Group = require("../models/NeighbourhoodGroup");
 const GroupPost = require("../models/GroupPost");
-const { recordActivity, clearReaction } = require("../services/activityNotifications");
+const { recordActivity, clearReaction, notifyActivity } = require("../services/activityNotifications");
 
 const categories = ["General", "Neighbourhood", "Business", "Learning", "Family", "Sports", "Interests"];
 const escape = (value) => String(value).replace(/[^a-zA-Z0-9\s-]/g, "");
@@ -107,12 +107,16 @@ async function joinGroup(req, res) {
     if (current.requiresVerifiedMembers !== false && !viewer.isVerified) {
       return res.status(403).json({ message: "This group requires verified members.", code: "VERIFICATION_REQUIRED" });
     }
-    const group = await Group.findOneAndUpdate(
-      { _id: req.params.id, isActive: true },
+    const newlyJoined = await Group.findOneAndUpdate(
+      { _id: req.params.id, isActive: true, members: { $ne: req.user.id } },
       { $addToSet: { members: req.user.id } },
       { new: true },
     );
+    const group = newlyJoined || await Group.findOne({ _id: req.params.id, isActive: true });
     if (!group) return res.status(404).json({ message: "Group not found." });
+    if (newlyJoined) await notifyActivity({ recipientId: group.creator, actorId: req.user.id,
+      groupId: group._id, type: "group_join", targetId: group._id,
+      dedupeKey: "group:join:" + String(group._id) + ":" + String(req.user.id) });
     res.json({ message: "You joined the group.", memberCount: group.members.length });
   } catch (error) { console.error("Groups join:", error); res.status(500).json({ message: "Could not join group." }); }
 }
