@@ -25,6 +25,7 @@ const communityPostSchema = new mongoose.Schema({
   },
   audience: { type: String, enum: ["local", "national"], default: "national", index: true },
   location: {
+    country: { type: String, trim: true, maxlength: 80, default: "Nigeria" },
     state: { type: String, trim: true, default: "" },
     city: { type: String, trim: true, default: "" },
   },
