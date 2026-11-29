@@ -57,7 +57,7 @@ export const ROUTES = Object.freeze({
 });
 
 export const PRIVATE_ROUTES = Object.freeze({
-  "/app": "Your Community",
+  "/app": "VerifiedNG | Community Feed",
   "/login": "Sign in",
   "/signup": "Create an account",
   "/forgot-password": "Reset your password",
