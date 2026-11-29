@@ -16,9 +16,9 @@ test("the existing notifications page renders hire events in All and My activity
   const box = read("src/components/CommunityNotifications.jsx");
   assert.match(app, /onOpenHireRequests=/);
   assert.match(box, /filter === "all" \|\| filter === "activity"/);
-  assert.match(box, /\/api\/notifications\/hire\//);
+  assert.match(box, /item.type === "hire" \? "hire\/" : "activity\//);
   assert.match(box, /\/api\/notifications\/read-all/);
-  assert.match(box, /New hire requests and responses from providers/);
+  assert.match(box, /Likes, comments, marketplace messages, group activity/);
   assert.match(box, /View hire requests/);
 });
 
@@ -27,4 +27,16 @@ test("hire decisions refresh the unread bell count", () => {
   const provider = read("src/components/ProviderProfile.jsx");
   assert.match(requests, /onNotificationChange\?\.\(\)/);
   assert.match(provider, /onNotificationChange\?\.\(\)/);
+});
+
+test("notification UI opens different activity destinations and uses private activity read route", () => {
+  const app = read("src/App.jsx");
+  const box = read("src/components/CommunityNotifications.jsx");
+  assert.match(box, /onOpenActivity\?\.\(item\)/);
+  assert.match(box, /markAllRead/);
+  assert.match(box, /item\.type\.endsWith\("_like"\)/);
+  assert.match(box, /"activity\/"/);
+  assert.match(app, /item\.destination === "groups"/);
+  assert.match(app, /item\.destination === "sale"/);
+  assert.match(app, /setSaleInboxRequested\(true\)/);
 });
