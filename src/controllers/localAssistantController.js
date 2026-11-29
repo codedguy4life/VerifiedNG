@@ -1,4 +1,5 @@
 const User = require("../models/user");
+const { sameCountry } = require("../utils/countryLocation");
 const SaleItem = require("../models/SaleItem");
 const Group = require("../models/NeighbourhoodGroup");
 
@@ -20,25 +21,25 @@ async function ask(req, res) {
   try {
     const raw = typeof req.body.question === "string" ? req.body.question.trim() : "";
     if (raw.length < 3 || raw.length > 200) return res.status(400).json({ message: "Ask a question of 3–200 characters." });
-    const viewer = await User.findById(req.user.id).select("city state");
+    const viewer = await User.findById(req.user.id).select("city state country");
     if (!viewer) return res.status(401).json({ message: "Please sign in again." });
     const hint = hints.find((item) => item.pattern.test(raw));
     const typed = scrub(raw).split(/\s+/).filter((word) => word.length > 2 && !stopWords.has(word)).slice(0, 6);
     const terms = [...new Set([...(hint?.terms || []), ...typed])].slice(0, 12);
     if (!terms.length) return res.status(400).json({ message: "Try a more specific request, such as 'dinner place', 'electrician' or 'office chair'." });
     const matches = new RegExp(terms.map((term) => term.replace(/[^a-z0-9]/gi, "")).filter(Boolean).join("|"), "i");
-    const local = (item) => equal(item.city, viewer.city) || equal(item.state, viewer.state);
+    const local = (item) => sameCountry(item.country, viewer.country) && (equal(item.city, viewer.city) || equal(item.state, viewer.state));
     const providerQuery = { role: "provider", $or: [{ category: matches }, { bio: matches }, { skills: matches }, { fullName: matches }] };
     const saleQuery = { status: "active", $or: [{ title: matches }, { description: matches }, { category: matches }, { subcategory: matches }] };
     const groupQuery = { isActive: true, $or: [{ name: matches }, { description: matches }, { category: matches }] };
     const [providers, listings, groups] = await Promise.all([
-      User.find(providerQuery).select("fullName category bio city state isVerified rating reviewCount").limit(60).lean(),
-      SaleItem.find(saleQuery).select("title price category imageUrl city state createdAt").limit(60).lean(),
-      Group.find(groupQuery).select("name description category city state").limit(60).lean(),
+      User.find(providerQuery).select("fullName category bio city state country isVerified rating reviewCount").limit(60).lean(),
+      SaleItem.find(saleQuery).select("title price category imageUrl city state country createdAt").limit(60).lean(),
+      Group.find(groupQuery).select("name description category city state country").limit(60).lean(),
     ]);
     function rank(items, kind) {
-      return items.map((item) => ({ item, score: (equal(item.city, viewer.city) ? 6 : 0) + (equal(item.state, viewer.state) ? 3 : 0) + (item.isVerified ? 1 : 0) + (kind === "providers" && item.rating > 0 ? 0.5 : 0) }))
-        .filter((row) => !viewer.state && !viewer.city || local(row.item))
+      return items.map((item) => ({ item, score: (local(item) && equal(item.city, viewer.city) ? 6 : 0) + (local(item) && equal(item.state, viewer.state) ? 3 : 0) + (item.isVerified ? 1 : 0) + (kind === "providers" && item.rating > 0 ? 0.5 : 0) }))
+        .filter((row) => (!viewer.state && !viewer.city) || local(row.item))
         .sort((a, b) => b.score - a.score)
         .slice(0, 4)
         .map(({ item }) => ({ type: kind, ...item }));
@@ -48,7 +49,7 @@ async function ask(req, res) {
       ...rank(listings, "sale"),
       ...rank(groups, "groups"),
     ].slice(0, 8);
-    const area = [viewer.city, viewer.state].filter(Boolean).join(", ") || "Nigeria";
+    const area = [viewer.city, viewer.state, viewer.country || "Nigeria"].filter(Boolean).join(", ");
     const suggestion = results.length
       ? "I found " + results.length + " matching item" + (results.length === 1 ? "" : "s") + " in VerifiedNG around " + area + ". These are listings, not independently checked recommendations."
       : "No matching VerifiedNG listings were found around " + area + ". Try another search term or check again as people add listings.";

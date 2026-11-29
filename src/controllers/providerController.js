@@ -2,14 +2,14 @@ const mongoose = require("mongoose");
 const User = require("../models/user");
 
 const publicProviderFields =
-  "_id fullName profilePhoto category rating reviewCount jobs experienceYears city state availability skills bio price per isVerified createdAt";
+  "_id fullName profilePhoto category rating reviewCount jobs experienceYears city state country availability skills bio price per isVerified createdAt";
 
 const escapeRegex = (value) =>
   String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const getProviders = async (req, res) => {
   try {
-    const { category, state, search, location } = req.query;
+    const { category, state, country, search, location } = req.query;
 
     let query = { role: "provider" };
 
@@ -20,6 +20,10 @@ const getProviders = async (req, res) => {
     if (state) {
       query.state = { $regex: escapeRegex(state), $options: "i" };
     }
+    if (typeof country === "string" && country.trim()) {
+      if (country.length > 80) return res.status(400).json({ message: "Country is too long." });
+      query.$and = [{ $or: [{ country: new RegExp("^" + escapeRegex(country.trim()) + "$", "i") }, ...(country.trim().toLowerCase() === "nigeria" ? [{ country: { $exists: false } }] : [])] }];
+    }
 
     if (typeof location === "string" && location.trim()) {
       if (location.length > 80) return res.status(400).json({ message: "Location is too long." });
@@ -27,6 +31,7 @@ const getProviders = async (req, res) => {
       query.$or = [
         { city: { $regex: safeLocation, $options: "i" } },
         { state: { $regex: safeLocation, $options: "i" } },
+        { country: { $regex: safeLocation, $options: "i" } },
       ];
     }
 
@@ -50,7 +55,7 @@ const getProviders = async (req, res) => {
       const phrase = search.trim().toLowerCase();
       const terms = [phrase, ...(aliases[phrase] || [])];
       const safeSearch = terms.map(escapeRegex).join("|");
-      query.$and = [{
+      query.$and = [...(query.$and || []), {
         $or: [
           { fullName: { $regex: safeSearch, $options: "i" } },
           { category: { $regex: safeSearch, $options: "i" } },

@@ -4,6 +4,7 @@ const { CATEGORIES } = require("../models/SaleItem");
 const User = require("../models/user");
 
 const escapeRegex = (text) => String(text).replace(/[^a-zA-Z0-9_\s-]/g, "\\$&");
+const { countryFilter } = require("../utils/countryLocation");
 const sorts = new Set(["relevant", "newest", "price_low", "price_high", "nearest"]);
 
 function numberWithin(value, min, max) {
@@ -63,6 +64,14 @@ async function listItems(req, res) {
     const page = Math.min(10000, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
     const limit = Math.min(24, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
     const filter = { status: "active" };
+    const currency = typeof req.query.currency === "string" ? req.query.currency.trim().toUpperCase() : "";
+    const country = typeof req.query.country === "string" ? req.query.country.trim() : "";
+    if (currency && !/^[A-Z]{3}$/.test(currency)) return res.status(400).json({ message: "Currency code must be three letters." });
+    if (country.length > 80) return res.status(400).json({ message: "Country is too long." });
+    if (currency) filter.$and = [{
+      $or: [{ currency }, ...(currency === "NGN" ? [{ currency: { $exists: false } }] : [])],
+    }];
+    if (country) filter.$and = [...(filter.$and || []), countryFilter("country", country)];
     if (category) filter.category = category;
     if (subcategory) filter.subcategory = subcategory;
     if (onlyFree) filter.price = 0;
@@ -88,8 +97,8 @@ async function listItems(req, res) {
     }
     const ordering = {
       newest: { createdAt: -1 },
-      price_low: { price: 1, createdAt: -1 },
-      price_high: { price: -1, createdAt: -1 },
+      price_low: { currency: 1, price: 1, createdAt: -1 },
+      price_high: { currency: 1, price: -1, createdAt: -1 },
       nearest: { distanceMeters: 1 },
       relevant: q ? { relevance: -1, createdAt: -1 } : { createdAt: -1 },
     }[sort];
@@ -119,7 +128,7 @@ async function listItems(req, res) {
 
 async function createItem(req, res) {
   try {
-    const owner = await User.findById(req.user.id).select("city state");
+    const owner = await User.findById(req.user.id).select("city state country");
     if (!owner) return res.status(401).json({ message: "Please sign in again." });
     if (!owner.city && !owner.state)
       return res.status(400).json({ message: "Save your city or state in My profile before listing an item." });
@@ -128,13 +137,16 @@ async function createItem(req, res) {
     const category = req.body.category;
     const subcategory = typeof req.body.subcategory === "string" ? req.body.subcategory : "";
     const price = numberWithin(req.body.price, 0, 1000000000);
+    const currency = typeof req.body.currency === "string" ? req.body.currency.trim().toUpperCase() : "NGN";
     const imageUrl = typeof req.body.imageUrl === "string" ? req.body.imageUrl.trim() : "";
     if (title.length < 3 || title.length > 100 || description.length > 1000)
       return res.status(400).json({ message: "Add a title of 3–100 characters and a description under 1,000 characters." });
     if (!CATEGORIES[category] || (subcategory && !CATEGORIES[category].includes(subcategory)))
       return res.status(400).json({ message: "Choose a valid category and subcategory." });
     if (price === null || !Number.isInteger(price))
-      return res.status(400).json({ message: "Enter a valid price in whole naira, or 0 for free." });
+      return res.status(400).json({ message: "Enter a valid price in whole units, or 0 for free." });
+    if (!/^[A-Z]{3}$/.test(currency))
+      return res.status(400).json({ message: "Enter a three-letter ISO currency code, such as NGN, USD or GBP." });
     if (imageUrl) {
       let valid = false;
       try {
@@ -159,7 +171,9 @@ async function createItem(req, res) {
       category,
       subcategory,
       price,
+      currency,
       imageUrl,
+      country: owner.country || "Nigeria",
       city: owner.city || "",
       state: owner.state || "",
       ...(hasLat ? { approximatePoint: { type: "Point", coordinates: [

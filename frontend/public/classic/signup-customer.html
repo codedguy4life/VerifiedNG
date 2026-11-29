@@ -64,7 +64,7 @@
               <div class="t-avatar">👨🏾</div>
               <div class="t-info">
                 <div class="t-name">VerifiedNG Team</div>
-                <div class="t-loc">Community platform · Nigeria</div>
+                <div class="t-loc">Community platform · Open to everyone</div>
               </div>
             </div>
           </div>
@@ -125,52 +125,20 @@
           <!-- PHONE -->
           <div class="form-group">
             <label>Phone Number</label>
-            <input type="tel" id="phoneInput" placeholder="e.g. 08012345678" />
+            <input type="tel" id="phoneInput" placeholder="e.g. +2348012345678 or +14155552671" />
             <span class="error-msg" id="phoneError"></span>
           </div>
 
-          <!-- STATE -->
+          <!-- COUNTRY -->
           <div class="form-group">
-            <label>Your State</label>
-            <select id="stateInput">
-              <option value="" disabled selected>Select your state</option>
-              <option>Lagos</option>
-              <option>Abia</option>
-              <option>Abuja (FCT)</option>
-              <option>Adamawa</option>
-              <option>Akwa Ibom</option>
-              <option>Anambra</option>
-              <option>Bayelsa</option>
-              <option>Bauchi</option>
-              <option>Benue</option>
-              <option>Borno</option>
-              <option>Cross River</option>
-              <option>Delta</option>
-              <option>Ebonyi</option>
-              <option>Edo</option>
-              <option>Ekiti</option>
-              <option>Enugu</option>
-              <option>Gombe</option>
-              <option>Imo</option>
-              <option>Jigawa</option>
-              <option>Kaduna</option>
-              <option>Kano</option>
-              <option>Katsina</option>
-              <option>Kebbi</option>
-              <option>Kwara</option>
-              <option>Nasarawa</option>
-              <option>Niger</option>
-              <option>Ogun</option>
-              <option>Ondo</option>
-              <option>Osun</option>
-              <option>Oyo</option>
-              <option>Plateau</option>
-              <option>Rivers</option>
-              <option>Sokoto</option>
-              <option>Taraba</option>
-              <option>Yobe</option>
-              <option>Zamfara</option>
-            </select>
+            <label>Country</label>
+            <input type="text" id="countryInput" maxlength="80" placeholder="Nigeria, Ghana, Canada..." required />
+          </div>
+
+          <!-- REGION -->
+          <div class="form-group">
+            <label>State / region (optional)</label>
+            <input type="text" id="stateInput" maxlength="80" placeholder="State, region or province" />
             <span class="error-msg" id="stateError"></span>
           </div>
 

@@ -60,8 +60,12 @@ export default function SearchPage({ area = "", user, initialTab = "all", mode =
         if (!browse) params.set("search", q);
         if (onlyArea && (incomingArea || area)) {
           const parts = (incomingArea || area).split(",").map((part) => part.trim()).filter(Boolean);
-          if (parts.length > 1) {
-            params.set("state", parts.at(-1));
+          if (parts.length >= 3) {
+            params.set("country", parts.slice(2).join(", "));
+            params.set("state", parts[1]);
+            params.set("location", parts[0]);
+          } else if (parts.length > 1) {
+            // Two parts may mean city + region or city + country. Do not misclassify either.
             params.set("location", parts[0]);
           } else if (parts.length) params.set("location", parts[0]);
         }
@@ -152,7 +156,7 @@ export default function SearchPage({ area = "", user, initialTab = "all", mode =
                     <span className="discovery-result-icon"><Users size={20} /></span>
                     <span className="discovery-result-info">
                       <strong>{provider.fullName || "Service provider"} {provider.isVerified && <ShieldCheck size={15} aria-label="Verified" />}</strong>
-                      <small>{provider.category || "Services"} · {[provider.city, provider.state].filter(Boolean).join(", ") || "Nigeria"}</small>
+                      <small>{provider.category || "Services"} · {[provider.city, provider.state, provider.country || "Nigeria"].filter(Boolean).join(", ") || "Location not provided"}</small>
                       <span>{(provider.bio || provider.skills?.join(", ") || "View provider profile").slice(0, 130)}</span>
                     </span>
                     <ArrowRight size={17} />
@@ -170,7 +174,7 @@ export default function SearchPage({ area = "", user, initialTab = "all", mode =
                     <span className="discovery-result-icon"><MessageCircle size={20} /></span>
                     <span className="discovery-result-info">
                       <strong>{post.category || "Community"} · {post.author?.fullName || "Member"}</strong>
-                      <small>{[post.location?.city, post.location?.state].filter(Boolean).join(", ") || "Nigeria"}</small>
+                      <small>{[post.location?.city, post.location?.state, post.location?.country || "Nigeria"].filter(Boolean).join(", ") || "Location not provided"}</small>
                       <span>{post.text || (post.imageUrl || post.videoUrl ? "Media post" : "Community update")}</span>
                     </span>
                   </article>

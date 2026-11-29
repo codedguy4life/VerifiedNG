@@ -2,19 +2,21 @@ const mongoose = require("mongoose");
 const User = require("../models/user");
 const CommunityPost = require("../models/CommunityPost");
 const { recordActivity, clearReaction } = require("../services/activityNotifications");
+const { sameCountry, countryFilter } = require("../utils/countryLocation");
 
 const postCategories = ["General", "Question", "Opportunity", "Recommendation", "Service Request", "Safety Alert"];
 const reportReasons = ["spam", "harassment", "scam", "misinformation", "other"];
-const authorFields = "fullName profilePhoto role isVerified state city";
+const authorFields = "fullName profilePhoto role isVerified country state city";
 
-const currentUser = async (req) => User.findById(req.user.id).select("fullName profilePhoto role isVerified state city");
+const currentUser = async (req) => User.findById(req.user.id).select("fullName profilePhoto role isVerified country state city");
 
 // A known post ID must never bypass the local-only visibility rules used by feeds/search.
 function canViewPost(post, viewer) {
   if (!post || post.isHidden || !viewer) return false;
   if (post.audience !== "local") return true;
   const same = (a, b) => Boolean(a && b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase());
-  return same(post.location?.state, viewer.state) || same(post.location?.city, viewer.city);
+  return sameCountry(post.location?.country, viewer.country) &&
+    (same(post.location?.state, viewer.state) || same(post.location?.city, viewer.city));
 }
 
 const createPost = async (req, res) => {
@@ -38,7 +40,7 @@ const createPost = async (req, res) => {
       videoUrl,
       category,
       audience,
-      location: { state: author.state || "", city: author.city || "" },
+      location: { country: author.country || "Nigeria", state: author.state || "", city: author.city || "" },
     });
     await post.populate({ path: "author", select: authorFields });
     return res.status(201).json({ message: "Post published.", post });
@@ -80,16 +82,25 @@ const getFeed = async (req, res) => {
     const viewerLocal = [];
     if (viewer.city) viewerLocal.push({ "location.city": new RegExp("^" + escapeRegex(viewer.city) + "$", "i") });
     if (viewer.state) viewerLocal.push({ "location.state": new RegExp("^" + escapeRegex(viewer.state) + "$", "i") });
-    const allowedLocal = viewerLocal.length ? { $or: viewerLocal } : { _id: null };
+    const allowedLocal = viewerLocal.length ? { $and: [countryFilter("location.country", viewer.country), { $or: viewerLocal }] } : { _id: null };
 
     // The requested area may narrow results, but it must not grant access to
     // another neighbourhood's local-only posts.
     let selectedLocation = null;
-    if (areaParts.length > 1) {
-      selectedLocation = {
-        "location.city": new RegExp("^" + escapeRegex(areaParts[0]) + "$", "i"),
-        "location.state": new RegExp("^" + escapeRegex(areaParts[areaParts.length - 1]) + "$", "i"),
-      };
+    if (areaParts.length >= 3) {
+      selectedLocation = { $and: [
+        { "location.city": new RegExp("^" + escapeRegex(areaParts[0]) + "$", "i") },
+        { "location.state": new RegExp("^" + escapeRegex(areaParts[1]) + "$", "i") },
+        countryFilter("location.country", areaParts.slice(2).join(", ")),
+      ] };
+    } else if (areaParts.length > 1) {
+      selectedLocation = { $and: [
+        { "location.city": new RegExp("^" + escapeRegex(areaParts[0]) + "$", "i") },
+        { $or: [
+          { "location.state": new RegExp("^" + escapeRegex(areaParts[1]) + "$", "i") },
+          countryFilter("location.country", areaParts[1]),
+        ] },
+      ] };
     } else if (areaParts.length === 1) {
       const match = new RegExp("^" + escapeRegex(areaParts[0]) + "$", "i");
       selectedLocation = { $or: [{ "location.city": match }, { "location.state": match }] };
@@ -109,12 +120,13 @@ const getFeed = async (req, res) => {
       // "By area" filters the *location*, not the post's privacy setting.
       // It includes public posts from the selected area and local-only posts
       // when the signed-in account already has access to those posts.
-      const ownArea = viewer.city && viewer.state
+      const ownAreaWithinCountry = viewer.city && viewer.state
         ? { "location.city": new RegExp("^" + escapeRegex(viewer.city) + "$", "i"),
             "location.state": new RegExp("^" + escapeRegex(viewer.state) + "$", "i") }
         : viewer.city || viewer.state
           ? { $or: viewerLocal }
           : null;
+      const ownArea = ownAreaWithinCountry ? { $and: [countryFilter("location.country", viewer.country), ownAreaWithinCountry] } : null;
       visibility = {
         isHidden: false,
         $and: [

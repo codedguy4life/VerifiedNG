@@ -3,6 +3,11 @@ import { ArrowRight, MapPin, Search, Sparkles, WandSparkles } from "lucide-react
 import { api } from "../lib/api.js";
 
 const suggestions = ["Nice dinner place", "Electrician", "A phone for sale"];
+const money = (amount, code = "NGN") => {
+  if (Number(amount) === 0) return "Free";
+  try { return new Intl.NumberFormat("en", { style: "currency", currency: code, maximumFractionDigits: 0 }).format(amount); }
+  catch { return code + " " + Number(amount).toLocaleString("en"); }
+};
 
 export default function AskArea({ area, onOpenProvider, onExplore }) {
   const [question, setQuestion] = useState("");
@@ -49,7 +54,7 @@ export default function AskArea({ area, onOpenProvider, onExplore }) {
           {response.results.map((item) => (
             <button key={item.type + item._id} type="button" onClick={() => go(item)}>
               <span className="ask-area-result-title"><strong>{item.fullName || item.title || item.name}</strong><small>{item.type === "providers" ? "Provider" : item.type === "sale" ? "For Sale" : "Group"}</small></span>
-              <span className="ask-area-result-sub"><MapPin size={12}/>{[item.city, item.state].filter(Boolean).join(", ") || response.area}{item.type === "sale" ? " · ₦" + Number(item.price).toLocaleString("en-NG") : ""}</span>
+              <span className="ask-area-result-sub"><MapPin size={12}/>{[item.city, item.state, item.country || "Nigeria"].filter(Boolean).join(", ") || response.area}{item.type === "sale" ? " · " + money(item.price, item.currency || "NGN") : ""}</span>
               <ArrowRight size={15}/>
             </button>
           ))}

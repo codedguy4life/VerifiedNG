@@ -1,10 +1,10 @@
 # VerifiedNG
 
-> VerifiedNG is a Nigerian community platform for local conversations, service discovery, marketplace listings and groups.
+> VerifiedNG is a community platform founded in Nigeria and open to members worldwide for local conversations, service discovery, marketplace listings and groups.
 
 Official website: https://verifiedng.site/
-Website language: English (Nigeria)
-Service area: Nigeria
+Website language: English
+Service area: Worldwide (local-news coverage varies by source)
 
 ## Useful public pages
 

@@ -29,7 +29,7 @@ export default function LocalFavesPage({ area = "", onOpenResult }) {
         <div><span className="eyebrow">YOUR LOCAL GUIDE</span>
           <h1>Local Faves</h1>
           <p>Ask about places, services, things for sale or groups. We'll suggest matches from the real VerifiedNG community.</p>
-          <small><MapPin size={13}/> {area || "Across Nigeria"} · Suggestions use your saved profile area</small>
+          <small><MapPin size={13}/> {area || "Any country"} · Suggestions use your saved profile area</small>
         </div>
       </div>
       {conversation.length === 0 && <div className="local-faves-chips">

@@ -1,5 +1,6 @@
 const CommunityPost = require("../models/CommunityPost");
 const User = require("../models/user");
+const { countryFilter } = require("../utils/countryLocation");
 
 const CATEGORY_LIST = ["General", "Question", "Opportunity", "Recommendation", "Service Request", "Safety Alert"];
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -7,11 +8,21 @@ const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$
 function locationFilter(area) {
   const parts = String(area || "").split(",").map((part) => part.trim()).filter(Boolean);
   if (!parts.length) return null;
+  if (parts.length >= 3) {
+    return { $and: [
+      { "location.city": new RegExp("^" + escapeRegex(parts[0]) + "$", "i") },
+      { "location.state": new RegExp("^" + escapeRegex(parts[1]) + "$", "i") },
+      countryFilter("location.country", parts.slice(2).join(", ")),
+    ] };
+  }
   if (parts.length > 1) {
-    return {
-      "location.city": new RegExp("^" + escapeRegex(parts[0]) + "$", "i"),
-      "location.state": new RegExp("^" + escapeRegex(parts[parts.length - 1]) + "$", "i"),
-    };
+    return { $and: [
+      { "location.city": new RegExp("^" + escapeRegex(parts[0]) + "$", "i") },
+      { $or: [
+        { "location.state": new RegExp("^" + escapeRegex(parts[1]) + "$", "i") },
+        countryFilter("location.country", parts[1]),
+      ] },
+    ] };
   }
   const match = new RegExp("^" + escapeRegex(parts[0]) + "$", "i");
   return { $or: [{ "location.city": match }, { "location.state": match }] };
@@ -21,7 +32,7 @@ function locationFilter(area) {
 // A browser-supplied area is a search filter, not an authorization grant.
 async function searchCommunity(req, res) {
   try {
-    const viewer = await User.findById(req.user.id).select("city state");
+    const viewer = await User.findById(req.user.id).select("city state country");
     if (!viewer) return res.status(401).json({ message: "Please sign in again." });
 
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
@@ -38,7 +49,7 @@ async function searchCommunity(req, res) {
     if (viewer.state) localConditions.push({ "location.state": new RegExp("^" + escapeRegex(viewer.state) + "$", "i") });
 
     const visibility = [{ audience: "national" }];
-    if (localConditions.length) visibility.push({ audience: "local", $or: localConditions });
+    if (localConditions.length) visibility.push({ audience: "local", $and: [countryFilter("location.country", viewer.country), { $or: localConditions }] });
     const clauses = [{ isHidden: false }, { $or: visibility }];
     if (q) {
       const match = new RegExp(escapeRegex(q), "i");
@@ -50,7 +61,7 @@ async function searchCommunity(req, res) {
     const posts = await CommunityPost.find({ $and: clauses })
       .sort({ createdAt: -1 })
       .limit(limit)
-      .populate("author", "fullName profilePhoto role isVerified city state")
+      .populate("author", "fullName profilePhoto role isVerified city state country")
       .lean();
     res.json({
       posts: posts.map(({ reactions, reports, ...post }) => ({

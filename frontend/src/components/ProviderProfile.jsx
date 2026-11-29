@@ -148,7 +148,7 @@ export default function ProviderProfile({ providerId, user, onBack, onViewReques
             {provider.isVerified && <span className="react-provider-verified"><BadgeCheck size={14}/> Community verified</span>}
           </div>
           <p><BriefcaseBusiness size={16}/> {provider.category || "Service provider"}</p>
-          <p><MapPin size={16}/> {[provider.city, provider.state].filter(Boolean).join(", ") || "Location not listed"}</p>
+          <p><MapPin size={16}/> {[provider.city, provider.state, provider.country || "Nigeria"].filter(Boolean).join(", ")}</p>
           {isOwner && <button type="button" className="react-provider-edit-button" onClick={() => { setEditing((v) => !v); setError(""); setSaveMessage(""); }}>
             <Edit3 size={16}/> {editing ? "Close editor" : "Edit my service details"}
           </button>}
@@ -177,7 +177,7 @@ export default function ProviderProfile({ providerId, user, onBack, onViewReques
           </select></label>
         </div>
         <div className="react-provider-edit-grid">
-          <label>Price or starting rate (optional)<input maxLength={80} value={form.price} onChange={e => setForm(v => ({...v,price:e.target.value}))} placeholder="e.g. From ₦5,000"/></label>
+          <label>Price or starting rate (optional)<input maxLength={80} value={form.price} onChange={e => setForm(v => ({...v,price:e.target.value}))} placeholder="e.g. From USD 50, NGN 5,000, or contact for price"/></label>
           <label>Price is per<select value={form.per} onChange={e => setForm(v => ({...v,per:e.target.value}))}>
             <option value="/job">Job</option><option value="/hour">Hour</option>
             <option value="/day">Day</option><option value="/week">Week</option>

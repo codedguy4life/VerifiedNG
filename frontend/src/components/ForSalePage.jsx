@@ -8,8 +8,12 @@ import { api } from "../lib/api.js";
 import { uploadMedia } from "../lib/cloudinary.js";
 import SaleConversations from "./SaleConversations.jsx";
 
-const money = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
-const moneyLabel = (amount) => Number(amount) === 0 ? "Free" : money.format(amount);
+const moneyLabel = (amount, currency = "NGN") => {
+  if (Number(amount) === 0) return "Free";
+  const code = /^[A-Z]{3}$/.test(currency) ? currency : "NGN";
+  try { return new Intl.NumberFormat("en", { style: "currency", currency: code, maximumFractionDigits: 0 }).format(amount); }
+  catch { return code + " " + Number(amount).toLocaleString("en"); }
+};
 const formatAge = (value) => {
   const elapsed = Date.now() - new Date(value).getTime();
   if (!Number.isFinite(elapsed)) return "Recently posted";
@@ -27,6 +31,8 @@ export default function ForSalePage({ user, onEditProfile, onUnreadChange, onInb
   const [subcategory, setSubcategory] = useState("");
   const [categories, setCategories] = useState({});
   const [free, setFree] = useState(false);
+  const [countryFilter, setCountryFilter] = useState("");
+  const [currencyFilter, setCurrencyFilter] = useState("");
   const [distance, setDistance] = useState("");
   const [unit, setUnit] = useState("km");
   const [sort, setSort] = useState("relevant");
@@ -93,6 +99,8 @@ export default function ForSalePage({ user, onEditProfile, onUnreadChange, onInb
       if (category) params.set("category", category);
       if (subcategory) params.set("subcategory", subcategory);
       if (free) params.set("free", "true");
+      if (countryFilter.trim()) params.set("country", countryFilter.trim());
+      if (currencyFilter.trim()) params.set("currency", currencyFilter.trim().toUpperCase());
       if (buyerLocation) {
         params.set("lat", String(buyerLocation.lat));
         params.set("lng", String(buyerLocation.lng));
@@ -109,7 +117,7 @@ export default function ForSalePage({ user, onEditProfile, onUnreadChange, onInb
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, query.trim() ? 300 : 0);
     return () => { clearTimeout(handle); controller.abort(); };
-  }, [query, category, subcategory, free, distance, unit, sort, buyerLocation, page, reload]);
+  }, [query, category, subcategory, free, countryFilter, currencyFilter, distance, unit, sort, buyerLocation, page, reload]);
 
   function resetPage(callback) {
     setPage(1);
@@ -189,7 +197,7 @@ export default function ForSalePage({ user, onEditProfile, onUnreadChange, onInb
     }
   }
 
-  const activeFilters = [category, free ? "Free" : "", distance ? distance + " " + unit : ""].filter(Boolean).length;
+  const activeFilters = [category, countryFilter, currencyFilter, free ? "Free" : "", distance ? distance + " " + unit : ""].filter(Boolean).length;
 
   return (
     <div className="marketplace">
@@ -240,6 +248,12 @@ export default function ForSalePage({ user, onEditProfile, onUnreadChange, onInb
               {(categories[category] || []).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
           </label>}
+          <label>Country
+            <input value={countryFilter} maxLength={80} placeholder="All countries" onChange={(event) => resetPage(() => setCountryFilter(event.target.value))} />
+          </label>
+          <label>Currency
+            <input value={currencyFilter} maxLength={3} placeholder="Any (NGN, USD, GBP…)" onChange={(event) => resetPage(() => setCurrencyFilter(event.target.value.toUpperCase().replace(/[^A-Z]/g, "")))} />
+          </label>
           <label>Within
             <select value={distance} onChange={(event) => { resetPage(() => setDistance(event.target.value)); if (event.target.value && !buyerLocation) allowLocation(); }}>
               <option value="">Any distance</option>
@@ -254,7 +268,7 @@ export default function ForSalePage({ user, onEditProfile, onUnreadChange, onInb
           </label>
           <div className="marketplace-filteractions">
             <button type="button" onClick={allowLocation}><MapPin size={14} /> {buyerLocation ? "Update location" : "Allow distance"}</button>
-            <button type="button" onClick={() => { setCategory(""); setSubcategory(""); setFree(false); setDistance(""); setSort("relevant"); setPage(1); }}>Clear filters</button>
+            <button type="button" onClick={() => { setCategory(""); setSubcategory(""); setFree(false); setCountryFilter(""); setCurrencyFilter(""); setDistance(""); setSort("relevant"); setPage(1); }}>Clear filters</button>
           </div>
         </div>
       )}
@@ -273,11 +287,11 @@ export default function ForSalePage({ user, onEditProfile, onUnreadChange, onInb
                 {Number(item.price) === 0 && <span className="marketplace-free-tag">FREE</span>}
               </span>
               <span className="marketplace-card-body">
-                <strong className="marketplace-price">{moneyLabel(item.price)}</strong>
+                <strong className="marketplace-price">{moneyLabel(item.price, item.currency)}</strong>
                 <span className="marketplace-title">{item.title}</span>
                 {item.description && <span className="marketplace-description">{item.description}</span>}
                 <span className="marketplace-meta"><Clock3 size={12} /> {formatAge(item.createdAt)}</span>
-                <span className="marketplace-meta"><MapPin size={12} /> {[item.city, item.state].filter(Boolean).join(", ") || "Nigeria"}{item.distanceKm !== null && item.distanceKm !== undefined ? " · " + distanceText(item.distanceKm) : ""}</span>
+                <span className="marketplace-meta"><MapPin size={12} /> {[item.city, item.state, item.country || "Nigeria"].filter(Boolean).join(", ")}{item.distanceKm !== null && item.distanceKm !== undefined ? " · " + distanceText(item.distanceKm) : ""}</span>
               </span>
               </button>
               {String(item.seller?._id || item.seller) === String(user?._id || user?.id) && (
@@ -302,10 +316,10 @@ export default function ForSalePage({ user, onEditProfile, onUnreadChange, onInb
             <button type="button" className="marketplace-close" aria-label="Close details" onClick={() => selectListing(null)}><X size={19} /></button>
             <div className="marketplace-detail-photo">{selected.imageUrl ? <img src={selected.imageUrl} alt={selected.title} /> : <PackageOpen size={40} />}</div>
             <div className="marketplace-detail-body">
-              <strong className="marketplace-price">{moneyLabel(selected.price)}</strong>
+              <strong className="marketplace-price">{moneyLabel(selected.price, selected.currency)}</strong>
               <h2 id="marketplace-detail-title">{selected.title}</h2>
               <p>{selected.description || "No extra description provided."}</p>
-              <span className="marketplace-meta"><MapPin size={14} /> {[selected.city, selected.state].filter(Boolean).join(", ") || "Nigeria"}</span>
+              <span className="marketplace-meta"><MapPin size={14} /> {[selected.city, selected.state, selected.country || "Nigeria"].filter(Boolean).join(", ")}</span>
               <span className="marketplace-meta"><Clock3 size={14} /> {formatAge(selected.createdAt)} · {selected.seller?.fullName || "Member"}</span>
               {String(selected.seller?._id) === String(user?._id || user?.id) ? (
                 <button className="marketplace-sold-button" disabled={actionBusy} type="button" onClick={() => markSold(selected)}>Mark as sold</button>
@@ -352,6 +366,7 @@ function CreateSaleItem({ categories, user, onEditProfile, onClose, onCreated })
   const [category, setCategory] = useState("");
   const [subcategory, setSubcategory] = useState("");
   const [price, setPrice] = useState("");
+  const [currency, setCurrency] = useState(user?.country?.toLowerCase() === "nigeria" ? "NGN" : "USD");
   const [photo, setPhoto] = useState(null);
   const [approximateLocation, setApproximateLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState("");
@@ -390,7 +405,7 @@ function CreateSaleItem({ categories, user, onEditProfile, onClose, onCreated })
       return;
     }
     if (price === "" || !Number.isInteger(Number(price)) || Number(price) < 0) {
-      setError("Enter the price in naira (use 0 for a free item).");
+      setError("Enter a price in whole units (use 0 for a free item).");
       return;
     }
     if (!user?.city?.trim() && !user?.state?.trim()) {
@@ -404,7 +419,7 @@ function CreateSaleItem({ categories, user, onEditProfile, onClose, onCreated })
         method: "POST",
         body: JSON.stringify({
           title: title.trim(), description: description.trim(),
-          price: Number(price), category, subcategory, imageUrl,
+          price: Number(price), currency, category, subcategory, imageUrl,
           ...(approximateLocation || {}),
         }),
       });
@@ -426,10 +441,11 @@ function CreateSaleItem({ categories, user, onEditProfile, onClose, onCreated })
             <label>Category <select value={category} required onChange={(event) => { setCategory(event.target.value); setSubcategory(""); }}><option value="">Choose</option>{Object.keys(categories).map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
             <label>Type <select value={subcategory} disabled={!category} onChange={(event) => setSubcategory(event.target.value)}><option value="">All types</option>{(categories[category] || []).map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
           </div>
-          <label>Price in naira (0 if free) <input type="number" min="0" max="1000000000" step="1" required value={price} onChange={(event) => setPrice(event.target.value)} placeholder="15000" /></label>
+          <label>Price (0 if free) <input type="number" min="0" max="1000000000" step="1" required value={price} onChange={(event) => setPrice(event.target.value)} placeholder="15000" /></label>
+          <label>Currency code <input value={currency} required minLength={3} maxLength={3} pattern="[A-Z]{3}" title="Three-letter currency code, e.g. NGN, USD, GBP" onChange={(event) => setCurrency(event.target.value.toUpperCase().replace(/[^A-Z]/g, ""))} placeholder="USD" /></label>
           <label>Short description <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Condition, size, anything the buyer should know…" maxLength={1000} rows={3} /></label>
           <label className="marketplace-file"><ImagePlus size={18} /> {photo ? photo.name : "Add product photo (optional)"} <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file && file.size > 8 * 1024 * 1024) { setError("Photo must be 8 MB or less."); event.target.value = ""; setPhoto(null); } else { setError(""); setPhoto(file || null); } }} /></label>
-          <div className="marketplace-seller-location"><MapPin size={15} /><span>Listed in <strong>{[user?.city, user?.state].filter(Boolean).join(", ") || "Location not set"}</strong></span>
+          <div className="marketplace-seller-location"><MapPin size={15} /><span>Listed in <strong>{[user?.city, user?.state, user?.country || "Nigeria"].filter(Boolean).join(", ")}</strong></span>
             {(!user?.city && !user?.state) && <button type="button" onClick={onEditProfile}>Set location</button>}
           </div>
           <div className="marketplace-approx"><button type="button" onClick={approximateLocation ? () => { setApproximateLocation(null); setLocationStatus("Approximate location removed."); } : useApproximateLocation}><MapPin size={14} /> {approximateLocation ? "Remove approximate distance" : "Add approximate distance (optional)"}</button><small>Only rounded coordinates are stored, not your precise location. Leave off for privacy.</small>{locationStatus && <small role="status">{locationStatus}</small>}</div>

@@ -25,7 +25,7 @@ async function submitForm(){
   if(!API_URL)return showFieldError("providerPass","Account creation is unavailable on this preview until a staging API is configured.");
   const v=id=>document.getElementById(id)?.value?.trim()||"";
   const skills=[...document.querySelectorAll(".skill-option.selected")].map(e=>e.textContent.trim()).filter(Boolean);
-  const account={fullName:v("firstName")+" "+v("lastName"),phone:v("phoneInput"),email:v("emailInput"),state:v("stateInput"),city:v("cityInput"),category:v("categoryInput"),bio:v("bioInput"),skills,experienceYears:Number(v("experienceInput"))||0,voucherName:v("voucherName"),voucherPhone:v("voucherPhone"),password:document.getElementById("providerPass").value,termsAccepted:true,referenceConsent:document.getElementById("referenceConsent").checked};
+  const account={fullName:v("firstName")+" "+v("lastName"),phone:v("phoneInput"),email:v("emailInput"),country:v("countryInput"),state:v("stateInput"),city:v("cityInput"),category:v("categoryInput"),bio:v("bioInput"),skills,experienceYears:Number(v("experienceInput"))||0,voucherName:v("voucherName"),voucherPhone:v("voucherPhone"),password:document.getElementById("providerPass").value,termsAccepted:true,referenceConsent:document.getElementById("referenceConsent").checked};
   if(account.bio.length<50){goToStep(2);return showFieldError("bioInput","Please write at least 50 characters about your services.");}
   btn.disabled=true;btn.textContent="Submitting…";
   try{
@@ -80,6 +80,7 @@ function validateStep(step) {
     const lastName = document.getElementById("lastName").value.trim();
     const phone = document.getElementById("phoneInput").value.trim();
     const email = document.getElementById("emailInput").value.trim();
+    const country = document.getElementById("countryInput").value.trim();
     const state = document.getElementById("stateInput").value;
     const city = document.getElementById("cityInput").value.trim();
 
@@ -94,10 +95,10 @@ function validateStep(step) {
     if (!phone) {
       showFieldError("phoneInput", "Please enter your phone number");
       isValid = false;
-    } else if (!/^0[7-9][0-1]\d{8}$/.test(phone)) {
+    } else if (!/^\+?[0-9][0-9 ()-]{5,24}$/.test(phone)) {
       showFieldError(
         "phoneInput",
-        "Enter a valid Nigerian number e.g. 08012345678",
+        "Enter a valid international phone number, e.g. +2348012345678.",
       );
       isValid = false;
     }
@@ -108,8 +109,8 @@ function validateStep(step) {
       showFieldError("emailInput", "Enter a valid email address");
       isValid = false;
     }
-    if (!state) {
-      showFieldError("stateInput", "Please select your state");
+    if (!country) {
+      showFieldError("countryInput", "Please enter your country");
       isValid = false;
     }
     if (!city) {

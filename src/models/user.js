@@ -69,6 +69,8 @@ const userSchema = new mongoose.Schema(
       default: [],
     },
 
+    country: { type: String, trim: true, maxlength: 80, default: "Nigeria" },
+
     state: {
       type: String,
       default: "",

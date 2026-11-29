@@ -45,6 +45,9 @@ jobs:
       - name: Test preview API isolation
         working-directory: frontend
         run: node --test tests/preview-origin.test.mjs
+      - name: Test international signup and location UI
+        working-directory: frontend
+        run: node --test tests/global-onboarding.test.mjs
       - name: Build and prerender public pages
         working-directory: frontend
         run: npm run build

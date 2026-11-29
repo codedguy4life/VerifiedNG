@@ -13,7 +13,7 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
   const resolvedTheme = resolveTheme(theme, systemPrefersDark());
   const [mode, setMode] = useState(() => resetToken ? "reset" : window.location.pathname === "/signup" ? "signup" : window.location.pathname === "/forgot-password" ? "forgot" : "login");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [fields, setFields] = useState({identifier:"",loginPassword:"",fullName:"",email:resetEmail || "",phone:"",state:"",city:"",password:"",confirm:""});
+  const [fields, setFields] = useState({identifier:"",loginPassword:"",fullName:"",email:resetEmail || "",phone:"",country:"",state:"",city:"",password:"",confirm:""});
   const [busy,setBusy] = useState(false);
   const [show,setShow] = useState(false);
   const [error,setError] = useState("");
@@ -40,7 +40,7 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
         if(value("password")!==value("confirm"))throw new Error("Passwords do not match.");
         const result=await api("/api/auth/register",{method:"POST",body:JSON.stringify({
           fullName:value("fullName").trim(),email:value("email").trim().toLowerCase(),phone:value("phone").trim(),
-          city:value("city").trim(),state:value("state").trim(),password:value("password"),
+          city:value("city").trim(),state:value("state").trim(),country:value("country").trim(),password:value("password"),
           termsAccepted:true
         })});
         if(!result.token||!result.user)throw new Error("Account created. Please sign in.");
@@ -64,7 +64,7 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
     <aside className="auth-entry-hero">
       <a href="/" className="auth-entry-brand" aria-label="VerifiedNG home"><BrandLogo light /></a>
       <div><small>YOUR COMMUNITY, YOUR CONNECTIONS</small><h1>Connect with the people and places around you.</h1>
-        <p>Discover local services, share news, explore listings and meet neighbours across Nigeria.</p>
+        <p>Discover local services, share news, explore listings and meet people across countries.</p>
         <div className="auth-entry-benefits"><span><Users size={18}/> Community conversations</span><span><MapPin size={18}/> Local recommendations</span><span><ShieldCheck size={18}/> Safety and trust</span></div>
       </div><small>VerifiedNG · Your neighbourhood matters.</small>
     </aside>
@@ -80,8 +80,9 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
         <form className="auth-entry-form" onSubmit={submit}>
           {signup&&<>{field("Full name","fullName",{autoComplete:"name",minLength:2,maxLength:100,placeholder:"Your full name"})}
             {field("Email address","email",{type:"email",autoComplete:"email",maxLength:200,placeholder:"you@example.com"})}
-            {field("Phone number","phone",{type:"tel",autoComplete:"tel",minLength:10,maxLength:30,placeholder:"080..."})}
-            <div className="auth-entry-two">{field("State","state",{required:false,maxLength:80,placeholder:"Lagos"})}{field("City or area","city",{required:false,maxLength:80,placeholder:"Ikeja"})}</div>
+            {field("Phone number (include country code)","phone",{type:"tel",autoComplete:"tel",minLength:7,maxLength:30,placeholder:"+234 8012345678"})}
+            <>{field("Country","country",{autoComplete:"country-name",maxLength:80,placeholder:"Nigeria, Ghana, Canada..."})}
+            <div className="auth-entry-two">{field("State / region","state",{required:false,maxLength:80,placeholder:"Lagos, Greater Accra, Ontario..."})}{field("City or area","city",{required:false,maxLength:80,placeholder:"Ikeja, Accra, Toronto..."})}</div></>
             <span className="auth-entry-hint">Your location helps us show nearby posts and services. You can update it later.</span></>}
           {login&&field("Email or phone","identifier",{autoComplete:"username",placeholder:"Your email or phone"})}
           {forgot&&field("Account email","email",{type:"email",autoComplete:"email",placeholder:"you@example.com"})}

@@ -335,7 +335,7 @@ export default function App() {
   function saveProfileChanges(updatedUser) {
     localStorage.setItem("user", JSON.stringify(updatedUser));
     setUser(updatedUser);
-    const updatedArea = [updatedUser.city, updatedUser.state].filter(Boolean).join(", ");
+    const updatedArea = [updatedUser.city, updatedUser.state, updatedUser.country || "Nigeria"].filter(Boolean).join(", ");
     if (updatedArea) {
       localStorage.setItem("verifiedng-area", updatedArea);
       setArea(updatedArea);
@@ -454,7 +454,7 @@ export default function App() {
     localStorage.setItem("user", JSON.stringify(result.user));
     setToken(result.token);
     setUser(result.user);
-    const location = [result.user?.city, result.user?.state].filter(Boolean).join(", ");
+    const location = [result.user?.city, result.user?.state, result.user?.country || "Nigeria"].filter(Boolean).join(", ");
     if (location) localStorage.setItem("verifiedng-area", location);
     else localStorage.removeItem("verifiedng-area");
     setArea(location);
@@ -492,7 +492,7 @@ export default function App() {
   }
   function chooseArea() {
     const nextArea = window.prompt(
-      "Which neighbourhood or area should VerifiedNG show?",
+      "Which city, region and country should VerifiedNG show?",
       area,
     );
     if (nextArea === null) return;
@@ -818,7 +818,7 @@ export default function App() {
             </div>
           )}
           {currentView === "local-news" && (
-            <LocalNewsPage area={area} profileArea={[user?.city, user?.state].filter(Boolean).join(", ")} onChangeArea={chooseArea} />
+            <LocalNewsPage area={area} profileArea={[user?.city, user?.state, user?.country || "Nigeria"].filter(Boolean).join(", ")} onChangeArea={chooseArea} />
           )}
           {(currentView === "search" || currentView === "providers") && (
             <SearchPage
@@ -870,7 +870,7 @@ export default function App() {
             />
           )}
           {currentView === "faves" && (
-            <LocalFavesPage area={[user?.city, user?.state].filter(Boolean).join(", ") || area} onOpenResult={(item) => {
+            <LocalFavesPage area={[user?.city, user?.state, user?.country || "Nigeria"].filter(Boolean).join(", ") || area} onOpenResult={(item) => {
               if (item.type === "providers") {
                 openProvider(item._id);
                 return;
@@ -1174,8 +1174,8 @@ export default function App() {
             )}
             <div className="feed-caption">
               {scope === "nearby"
-                ? "Showing posts from " + (area || [user?.city, user?.state].filter(Boolean).join(", ") || "your selected area") + ". Change the area using the location bar above."
-                : "Latest public posts from across Nigeria. Choose By area only when you want posts from a specific place."}
+                ? "Showing posts from " + (area || [user?.city, user?.state, user?.country || "Nigeria"].filter(Boolean).join(", ") || "your selected area") + ". Change the area using the location bar above."
+                : "Latest public posts from members across VerifiedNG. Choose By area to focus on a specific place."}
             </div>
             {loading && !posts.length && (
               <div className="empty-state card">Loading your community…</div>
