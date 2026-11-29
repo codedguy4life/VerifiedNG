@@ -4,6 +4,7 @@ const { CATEGORIES } = require("../models/SaleItem");
 const User = require("../models/user");
 
 const escapeRegex = (text) => String(text).replace(/[^a-zA-Z0-9_\s-]/g, "\\$&");
+const { countryFilter } = require("../utils/countryLocation");
 const sorts = new Set(["relevant", "newest", "price_low", "price_high", "nearest"]);
 
 function numberWithin(value, min, max) {
@@ -63,6 +64,14 @@ async function listItems(req, res) {
     const page = Math.min(10000, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
     const limit = Math.min(24, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
     const filter = { status: "active" };
+    const currency = typeof req.query.currency === "string" ? req.query.currency.trim().toUpperCase() : "";
+    const country = typeof req.query.country === "string" ? req.query.country.trim() : "";
+    if (currency && !/^[A-Z]{3}$/.test(currency)) return res.status(400).json({ message: "Currency code must be three letters." });
+    if (country.length > 80) return res.status(400).json({ message: "Country is too long." });
+    if (currency) filter.$and = [{
+      $or: [{ currency }, ...(currency === "NGN" ? [{ currency: { $exists: false } }] : [])],
+    }];
+    if (country) filter.$and = [...(filter.$and || []), countryFilter("country", country)];
     if (category) filter.category = category;
     if (subcategory) filter.subcategory = subcategory;
     if (onlyFree) filter.price = 0;
@@ -88,8 +97,8 @@ async function listItems(req, res) {
     }
     const ordering = {
       newest: { createdAt: -1 },
-      price_low: { price: 1, createdAt: -1 },
-      price_high: { price: -1, createdAt: -1 },
+      price_low: { currency: 1, price: 1, createdAt: -1 },
+      price_high: { currency: 1, price: -1, createdAt: -1 },
       nearest: { distanceMeters: 1 },
       relevant: q ? { relevance: -1, createdAt: -1 } : { createdAt: -1 },
     }[sort];
