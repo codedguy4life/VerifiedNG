@@ -130,7 +130,7 @@ export default function CommunityNotifications({ area, filter, onOpenLocalNews, 
 
     {filter !== "activity" && <>
       <div className="notification-list-heading">
-        <span><MapPin size={15}/> {filter === "neighbourhood" && area ? area : "Latest across Nigeria"}</span>
+        <span><MapPin size={15}/> {filter === "neighbourhood" && area ? area : "Latest community updates"}</span>
         <button type="button" onClick={onOpenLocalNews}>Open area map <ArrowUpRight size={15}/></button>
       </div>
       {loading && <p className="muted small">Loading community updates…</p>}
@@ -143,7 +143,7 @@ export default function CommunityNotifications({ area, filter, onOpenLocalNews, 
       {!loading && count > 0 && <div className="notification-story-list" aria-live="polite">
         {relevantAlerts.map((post) => <article key={post._id} className="notification-story">
           <span className="notification-story-symbol alert"><ShieldAlert size={18}/></span>
-          <div><strong>Community safety report · unverified</strong><p>{post.text || "Media post"}</p><small>{post.author?.fullName || "Member"} · {[post.location?.city, post.location?.state].filter(Boolean).join(", ") || "Nigeria"}</small></div>
+          <div><strong>Community safety report · unverified</strong><p>{post.text || "Media post"}</p><small>{post.author?.fullName || "Member"} · {[post.location?.city, post.location?.state, post.location?.country || "Nigeria"].filter(Boolean).join(", ") || "Location not provided"}</small></div>
         </article>)}
         {publisherUpdates.map((article) => <a className="notification-story" key={article.url} href={article.url} target="_blank" rel="noopener noreferrer">
           <span className="notification-story-symbol"><Newspaper size={18}/></span>
@@ -152,7 +152,7 @@ export default function CommunityNotifications({ area, filter, onOpenLocalNews, 
         </a>)}
         {communityUpdates.map((post) => <article key={post._id} className="notification-story">
           <span className="notification-story-symbol"><MapPin size={18}/></span>
-          <div><strong>{post.category || "Community update"}</strong><p>{post.text || "Community media post"}</p><small>{post.author?.fullName || "Member"} · {[post.location?.city, post.location?.state].filter(Boolean).join(", ") || "Nigeria"}</small></div>
+          <div><strong>{post.category || "Community update"}</strong><p>{post.text || "Community media post"}</p><small>{post.author?.fullName || "Member"} · {[post.location?.city, post.location?.state, post.location?.country || "Nigeria"].filter(Boolean).join(", ") || "Location not provided"}</small></div>
         </article>)}
       </div>}
       <p className="notification-disclaimer">External headlines are publisher reports, not official VerifiedNG alerts. Community safety reports are unverified until independently confirmed.</p>
