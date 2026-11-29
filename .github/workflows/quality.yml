@@ -39,6 +39,9 @@ jobs:
       - name: Test hire notification UI
         working-directory: frontend
         run: node --test tests/hire-notifications.test.mjs
+      - name: Test extended activity notification UI
+        working-directory: frontend
+        run: node --test tests/extended-activity-notifications.test.mjs
       - name: Test preview API isolation
         working-directory: frontend
         run: node --test tests/preview-origin.test.mjs

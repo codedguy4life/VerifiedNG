@@ -33,7 +33,8 @@ test("activity inbox opens reactions/comments, marks each read, and can deep-lin
   const app = read("src/App.jsx");
   const box = read("src/components/CommunityNotifications.jsx");
   assert.match(box, /\/api\/notifications\/activity\//);
-  assert.match(box, /item\.type === "activity"/);
+  assert.match(box, /item\.type === "hire"/);
+  assert.match(box, /\/api\/notifications\/activity\//);
   assert.match(box, /onOpenPost\?\.\(item\.postId\)/);
   assert.match(box, /onOpenGroup\?\.\(item\.groupId\)/);
   assert.match(app, /api\("\/api\/community\/posts\/"/);

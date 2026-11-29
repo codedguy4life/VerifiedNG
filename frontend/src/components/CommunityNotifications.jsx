@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, MapPin, Newspaper, ShieldAlert, Bell, Activity, BriefcaseBusiness, Heart, MessageCircle, Users } from "lucide-react";
+import { ArrowUpRight, MapPin, Newspaper, ShieldAlert, Bell, Activity, BriefcaseBusiness, Heart, MessageCircle, Users, ShoppingBag, ShieldCheck } from "lucide-react";
 import { api } from "../lib/api.js";
 
 const safetyWords = /\b(fire|flood|accident|road closure|security alert|evacuation|outage|emergency|police warning)\b/i;
 
-export default function CommunityNotifications({ area, filter, onOpenLocalNews, onOpenHireRequests, onOpenPost, onOpenGroup, onNotificationChange }) {
+export default function CommunityNotifications({ area, filter, onOpenLocalNews, onOpenHireRequests, onOpenPost, onOpenGroup, onOpenActivity, onNotificationChange }) {
   const [alerts, setAlerts] = useState([]);
   const [updates, setUpdates] = useState([]);
   const [articles, setArticles] = useState([]);
@@ -61,7 +61,7 @@ export default function CommunityNotifications({ area, filter, onOpenLocalNews, 
     setBusyId(item.id); setPersonalError("");
     try {
       if (!item.read) {
-        const endpoint = item.type === "activity" ? "/api/notifications/activity/" : "/api/notifications/hire/";
+        const endpoint = item.type === "hire" ? "/api/notifications/hire/" : "/api/notifications/activity/";
         await api(endpoint + encodeURIComponent(item.id) + "/read", { method: "PATCH" });
         setPersonal((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
         onNotificationChange?.();
@@ -69,6 +69,7 @@ export default function CommunityNotifications({ area, filter, onOpenLocalNews, 
       if (item.type === "hire") onOpenHireRequests?.();
       else if (item.groupId) onOpenGroup?.(item.groupId);
       else if (item.postId) await onOpenPost?.(item.postId);
+      else if (item.type === "event") onOpenActivity?.(item);
     } catch (cause) {
       setPersonalError(cause.message || "Could not open this notification.");
     } finally {
@@ -111,15 +112,15 @@ export default function CommunityNotifications({ area, filter, onOpenLocalNews, 
       {!personalLoading && personal.length === 0 && !personalError && <div className="notification-empty card">
         <div className="notification-empty-icon"><Activity size={26}/></div>
         <h2>No personal notifications yet</h2>
-        <p>Reactions and comments on your posts, group activity, and hire requests will appear here.</p>
+        <p>Reactions and comments on your posts, group activity, hire requests, marketplace messages and application decisions will appear here.</p>
       </div>}
       {personal.length > 0 && <div className="notification-story-list">
         {personal.map((item) => <button key={item.id} type="button"
           className={"notification-story notification-activity-item" + (item.read ? "" : " notification-unread")}
           onClick={() => openActivity(item)} disabled={Boolean(busyId)}>
-          <span className="notification-story-symbol">{item.type === "hire" ? <BriefcaseBusiness size={18}/> : item.activityType?.endsWith("_reaction") ? <Heart size={18}/> : item.groupId ? <Users size={18}/> : <MessageCircle size={18}/>}</span>
+          <span className="notification-story-symbol">{item.type === "hire" ? <BriefcaseBusiness size={18}/> : item.activityType?.endsWith("_reaction") ? <Heart size={18}/> : item.activityType === "marketplace_message" ? <ShoppingBag size={18}/> : ["verification_review", "provider_review"].includes(item.activityType) ? <ShieldCheck size={18}/> : item.groupId ? <Users size={18}/> : <MessageCircle size={18}/>}</span>
           <div><strong>{item.title}</strong><p>{item.message}</p>
-            <small>{item.createdAt ? new Date(item.createdAt).toLocaleString("en-NG") : ""} · {item.read ? "Read" : "New"} · {item.type === "hire" ? "View hire requests" : item.groupId ? "View group" : "View post"}</small>
+            <small>{item.createdAt ? new Date(item.createdAt).toLocaleString("en-NG") : ""} · {item.read ? "Read" : "New"} · {item.type === "hire" ? "View hire requests" : item.groupId ? "View group" : item.type === "event" ? (item.destination === "sale" ? "Open marketplace inbox" : "View application") : "View post"}</small>
           </div>
           {!item.read && <span className="notification-activity-dot" aria-label="Unread"/>}
           <ArrowUpRight size={16}/>

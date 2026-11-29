@@ -42,6 +42,16 @@ async function activityFilterForUser(userId) {
 }
 
 function toActivity(item) {
+  if (["group_join", "marketplace_message", "verification_review", "provider_review"].includes(item.type)) {
+    return {
+      id: String(item._id), type: "event", activityType: item.type,
+      title: item.title, message: item.message,
+      destination: item.destination,
+      targetId: item.targetId ? String(item.targetId) : null,
+      groupId: item.type === "group_join" && item.group ? String(item.group) : null,
+      read: Boolean(item.readAt), createdAt: item.occurredAt,
+    };
+  }
   const group = Boolean(item.group);
   const reacted = item.type.endsWith("_reaction");
   const actor = item.actor?.fullName || "A member";
