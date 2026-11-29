@@ -31,6 +31,7 @@ const getProviders = async (req, res) => {
       query.$or = [
         { city: { $regex: safeLocation, $options: "i" } },
         { state: { $regex: safeLocation, $options: "i" } },
+        { country: { $regex: safeLocation, $options: "i" } },
       ];
     }
 
