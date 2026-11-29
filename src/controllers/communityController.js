@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const User = require("../models/user");
 const CommunityPost = require("../models/CommunityPost");
+const { notifyActivity, removeActivity } = require("../services/activityNotifications");
 
 const postCategories = ["General", "Question", "Opportunity", "Recommendation", "Service Request", "Safety Alert"];
 const reportReasons = ["spam", "harassment", "scam", "misinformation", "other"];
@@ -145,6 +146,8 @@ const addComment = async (req, res) => {
     if (!canViewPost(post, viewer)) return res.status(404).json({ message: "Post not found." });
     post.comments.push({ author: req.user.id, text });
     await post.save();
+    await notifyActivity({ recipientId: post.author, actorId: req.user.id, type: "post_comment",
+      targetId: post._id, dedupeKey: "post:comment:" + String(post.comments[post.comments.length - 1]._id) });
     await post.populate("comments.author", "fullName profilePhoto role isVerified");
     return res.status(201).json({ message: "Comment added.", comment: post.comments[post.comments.length - 1] });
   } catch (error) {
@@ -165,6 +168,10 @@ const toggleReaction = async (req, res) => {
     if (alreadyReacted) post.reactions = post.reactions.filter((id) => String(id) !== String(req.user.id));
     else post.reactions.push(req.user.id);
     await post.save();
+    const dedupeKey = "post:like:" + String(post._id) + ":" + String(req.user.id);
+    if (alreadyReacted) await removeActivity(dedupeKey);
+    else await notifyActivity({ recipientId: post.author, actorId: req.user.id, type: "post_like",
+      targetId: post._id, dedupeKey });
     return res.json({ reacted: !alreadyReacted, reactionCount: post.reactions.length });
   } catch (error) {
     if (error instanceof mongoose.Error.CastError) return res.status(404).json({ message: "Post not found." });
