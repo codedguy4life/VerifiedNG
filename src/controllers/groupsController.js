@@ -10,7 +10,7 @@ const validId = (value) => mongoose.isValidObjectId(value);
 const postFields = "fullName profilePhoto isVerified role city state";
 
 async function viewerAccount(req, res) {
-  const viewer = await User.findById(req.user.id).select("isVerified city state");
+  const viewer = await User.findById(req.user.id).select("isVerified city state country");
   if (!viewer) { res.status(401).json({ message: "Please sign in again." }); return null; }
   return viewer;
 }
@@ -51,14 +51,14 @@ async function listGroups(req, res) {
     const clause = { isActive: true };
     if (q) {
       const expression = new RegExp(escape(q), "i");
-      clause.$or = [{ name: expression }, { description: expression }, { category: expression }, { city: expression }, { state: expression }];
+      clause.$or = [{ name: expression }, { description: expression }, { category: expression }, { city: expression }, { state: expression }, { country: expression }];
     }
-    const viewer = await User.findById(req.user.id).select("city state").lean();
+    const viewer = await User.findById(req.user.id).select("city state country").lean();
     if (!viewer) return res.status(401).json({ message: "Please sign in again." });
     const groups = await Group.find(clause).sort({ createdAt: -1 }).limit(200)
-      .select("name description category city state creator members requiresVerifiedMembers createdAt").lean();
+      .select("name description category city state country creator members requiresVerifiedMembers createdAt").lean();
     const same = (left, right) => Boolean(left && right && String(left).trim().toLowerCase() === String(right).trim().toLowerCase());
-    const score = (group) => same(group.city, viewer.city) ? 2 : same(group.state, viewer.state) ? 1 : 0;
+    const score = (group) => (group.country || "Nigeria").trim().toLowerCase() === (viewer.country || "Nigeria").trim().toLowerCase() ? (same(group.city, viewer.city) ? 2 : same(group.state, viewer.state) ? 1 : 0) : 0;
     groups.sort((a, b) => score(b) - score(a) || new Date(b.createdAt) - new Date(a.createdAt));
     res.json({ groups: groups.slice(0, 60).map(({ members, ...group }) => ({
       ...group,
@@ -78,7 +78,7 @@ async function createGroup(req, res) {
     if (name.length < 3 || name.length > 80 || description.length > 750)
       return res.status(400).json({ message: "Use a group name of 3–80 characters and a description under 750 characters." });
     const group = await Group.create({
-      name, description, category, city: viewer.city || "", state: viewer.state || "",
+      name, description, category, city: viewer.city || "", state: viewer.state || "", country: viewer.country || "Nigeria",
       creator: req.user.id, members: [req.user.id],
       requiresVerifiedMembers: req.body.requiresVerifiedMembers === true,
     });
@@ -89,7 +89,7 @@ async function getGroup(req, res) {
   try {
     if (!validId(req.params.id)) return res.status(404).json({ message: "Group not found." });
     const group = await Group.findOne({ _id: req.params.id, isActive: true })
-      .select("name description category city state creator members requiresVerifiedMembers createdAt")
+      .select("name description category city state country creator members requiresVerifiedMembers createdAt")
       .populate("creator", "fullName isVerified").lean();
     if (!group) return res.status(404).json({ message: "Group not found." });
     const { members, ...safe } = group;
