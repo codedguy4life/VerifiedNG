@@ -2,25 +2,35 @@ const mongoose = require("mongoose");
 const User = require("../models/user");
 const Group = require("../models/NeighbourhoodGroup");
 const GroupPost = require("../models/GroupPost");
-const { notifyActivity, removeActivity } = require("../services/activityNotifications");
+const { recordActivity, clearReaction, notifyActivity } = require("../services/activityNotifications");
 
 const categories = ["General", "Neighbourhood", "Business", "Learning", "Family", "Sports", "Interests"];
 const escape = (value) => String(value).replace(/[^a-zA-Z0-9\s-]/g, "");
 const validId = (value) => mongoose.isValidObjectId(value);
 const postFields = "fullName profilePhoto isVerified role city state";
 
-async function verified(req, res) {
+async function viewerAccount(req, res) {
   const viewer = await User.findById(req.user.id).select("isVerified city state");
   if (!viewer) { res.status(401).json({ message: "Please sign in again." }); return null; }
-  if (!viewer.isVerified) { res.status(403).json({ message: "Verification is required to join, create and post in groups.", code: "VERIFICATION_REQUIRED" }); return null; }
+  return viewer;
+}
+async function verified(req, res) {
+  const viewer = await viewerAccount(req, res);
+  if (!viewer) return null;
+  if (!viewer.isVerified) { res.status(403).json({ message: "Verification is required to create a group.", code: "VERIFICATION_REQUIRED" }); return null; }
   return viewer;
 }
 async function memberGroup(req, res) {
-  const viewer = await verified(req, res);
+  const viewer = await viewerAccount(req, res);
   if (!viewer) return null;
   if (!validId(req.params.id)) { res.status(404).json({ message: "Group not found." }); return null; }
   const group = await Group.findOne({ _id: req.params.id, isActive: true, members: req.user.id });
   if (!group) { res.status(403).json({ message: "Join the group before viewing its posts." }); return null; }
+  // Older groups were created as verified-only and must remain protected.
+  if (group.requiresVerifiedMembers !== false && !viewer.isVerified) {
+    res.status(403).json({ message: "This group requires verified members.", code: "VERIFICATION_REQUIRED" });
+    return null;
+  }
   return group;
 }
 function shapePost(post, id) {
@@ -46,7 +56,7 @@ async function listGroups(req, res) {
     const viewer = await User.findById(req.user.id).select("city state").lean();
     if (!viewer) return res.status(401).json({ message: "Please sign in again." });
     const groups = await Group.find(clause).sort({ createdAt: -1 }).limit(200)
-      .select("name description category city state creator members createdAt").lean();
+      .select("name description category city state creator members requiresVerifiedMembers createdAt").lean();
     const same = (left, right) => Boolean(left && right && String(left).trim().toLowerCase() === String(right).trim().toLowerCase());
     const score = (group) => same(group.city, viewer.city) ? 2 : same(group.state, viewer.state) ? 1 : 0;
     groups.sort((a, b) => score(b) - score(a) || new Date(b.createdAt) - new Date(a.createdAt));
@@ -70,6 +80,7 @@ async function createGroup(req, res) {
     const group = await Group.create({
       name, description, category, city: viewer.city || "", state: viewer.state || "",
       creator: req.user.id, members: [req.user.id],
+      requiresVerifiedMembers: req.body.requiresVerifiedMembers === true,
     });
     res.status(201).json({ message: "Group created.", group: { _id: group._id, name: group.name } });
   } catch (error) { console.error("Groups create:", error); res.status(500).json({ message: "Could not create group." }); }
@@ -78,7 +89,7 @@ async function getGroup(req, res) {
   try {
     if (!validId(req.params.id)) return res.status(404).json({ message: "Group not found." });
     const group = await Group.findOne({ _id: req.params.id, isActive: true })
-      .select("name description category city state creator members createdAt")
+      .select("name description category city state creator members requiresVerifiedMembers createdAt")
       .populate("creator", "fullName isVerified").lean();
     if (!group) return res.status(404).json({ message: "Group not found." });
     const { members, ...safe } = group;
@@ -88,18 +99,24 @@ async function getGroup(req, res) {
 }
 async function joinGroup(req, res) {
   try {
-    const viewer = await verified(req, res);
+    const viewer = await viewerAccount(req, res);
     if (!viewer) return;
     if (!validId(req.params.id)) return res.status(404).json({ message: "Group not found." });
-    const joined = await Group.findOneAndUpdate(
+    const current = await Group.findOne({ _id: req.params.id, isActive: true }).select("requiresVerifiedMembers");
+    if (!current) return res.status(404).json({ message: "Group not found." });
+    if (current.requiresVerifiedMembers !== false && !viewer.isVerified) {
+      return res.status(403).json({ message: "This group requires verified members.", code: "VERIFICATION_REQUIRED" });
+    }
+    const newlyJoined = await Group.findOneAndUpdate(
       { _id: req.params.id, isActive: true, members: { $ne: req.user.id } },
       { $addToSet: { members: req.user.id } },
       { new: true },
     );
-    const group = joined || await Group.findOne({ _id: req.params.id, isActive: true });
+    const group = newlyJoined || await Group.findOne({ _id: req.params.id, isActive: true });
     if (!group) return res.status(404).json({ message: "Group not found." });
-    if (joined) await notifyActivity({ recipientId: group.creator, actorId: req.user.id, type: "group_join",
-      targetId: group._id, dedupeKey: "group:join:" + String(group._id) + ":" + String(req.user.id) });
+    if (newlyJoined) await notifyActivity({ recipientId: group.creator, actorId: req.user.id,
+      groupId: group._id, type: "group_join", targetId: group._id,
+      dedupeKey: "group:join:" + String(group._id) + ":" + String(req.user.id) });
     res.json({ message: "You joined the group.", memberCount: group.members.length });
   } catch (error) { console.error("Groups join:", error); res.status(500).json({ message: "Could not join group." }); }
 }
@@ -153,10 +170,8 @@ async function react(req, res) {
     const added = !post.reactions.some((item) => String(item) === String(req.user.id));
     if (added) post.reactions.push(req.user.id); else post.reactions.pull(req.user.id);
     await post.save();
-    const dedupeKey = "group:like:" + String(post._id) + ":" + String(req.user.id);
-    if (added) await notifyActivity({ recipientId: post.author, actorId: req.user.id, type: "group_like",
-      targetId: post.group, dedupeKey });
-    else await removeActivity(dedupeKey);
+    if (added) await recordActivity({ author: post.author, actor: req.user.id, post: post._id, group: post.group, type: "group_reaction" });
+    else await clearReaction({ actor: req.user.id, post: post._id, type: "group_reaction" });
     res.json({ reacted: added, reactionCount: post.reactions.length });
   } catch (error) { console.error("Groups react:", error); res.status(500).json({ message: "Could not react." }); }
 }
@@ -167,8 +182,7 @@ async function comment(req, res) {
     if (!text || text.length > 1000) return res.status(400).json({ message: "Write a comment of 1–1,000 characters." });
     post.comments.push({ text, author: req.user.id });
     await post.save();
-    await notifyActivity({ recipientId: post.author, actorId: req.user.id, type: "group_comment",
-      targetId: post.group, dedupeKey: "group:comment:" + String(post.comments[post.comments.length - 1]._id) });
+    await recordActivity({ author: post.author, actor: req.user.id, post: post._id, group: post.group, type: "group_comment" });
     res.status(201).json({ message: "Comment added." });
   } catch (error) { console.error("Groups comment:", error); res.status(500).json({ message: "Could not add comment." }); }
 }

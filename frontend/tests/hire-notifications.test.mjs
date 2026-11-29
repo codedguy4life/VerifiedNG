@@ -16,9 +16,9 @@ test("the existing notifications page renders hire events in All and My activity
   const box = read("src/components/CommunityNotifications.jsx");
   assert.match(app, /onOpenHireRequests=/);
   assert.match(box, /filter === "all" \|\| filter === "activity"/);
-  assert.match(box, /item.type === "hire" \? "hire\/" : "activity\//);
+  assert.match(box, /\/api\/notifications\/hire\//);
   assert.match(box, /\/api\/notifications\/read-all/);
-  assert.match(box, /Likes, comments, marketplace messages, group activity/);
+  assert.match(box, /Reactions and comments on your posts/);
   assert.match(box, /View hire requests/);
 });
 
@@ -29,14 +29,14 @@ test("hire decisions refresh the unread bell count", () => {
   assert.match(provider, /onNotificationChange\?\.\(\)/);
 });
 
-test("notification UI opens different activity destinations and uses private activity read route", () => {
+test("activity inbox opens reactions/comments, marks each read, and can deep-link to a post or group", () => {
   const app = read("src/App.jsx");
   const box = read("src/components/CommunityNotifications.jsx");
-  assert.match(box, /onOpenActivity\?\.\(item\)/);
-  assert.match(box, /markAllRead/);
-  assert.match(box, /item\.type\.endsWith\("_like"\)/);
-  assert.match(box, /"activity\/"/);
-  assert.match(app, /item\.destination === "groups"/);
-  assert.match(app, /item\.destination === "sale"/);
-  assert.match(app, /setSaleInboxRequested\(true\)/);
+  assert.match(box, /\/api\/notifications\/activity\//);
+  assert.match(box, /item\.type === "activity"/);
+  assert.match(box, /onOpenPost\?\.\(item\.postId\)/);
+  assert.match(box, /onOpenGroup\?\.\(item\.groupId\)/);
+  assert.match(app, /api\("\/api\/community\/posts\/"/);
+  assert.match(app, /activityPost &&/);
+  assert.match(app, /onOpenPost=\{openActivityPost\}/);
 });
