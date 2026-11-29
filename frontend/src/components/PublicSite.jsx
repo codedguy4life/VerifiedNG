@@ -20,7 +20,7 @@ const infoLinks = [
   { href: "/contact", label: "Contact" },
 ];
 const publicAnswers = [
-  ["What is VerifiedNG?", "VerifiedNG is a community platform founded in Nigeria and open to people worldwide where members can share updates, discover services, explore items for sale and connect with people. Some features, such as Groups, are still being improved."],
+  ["What is VerifiedNG?", "VerifiedNG started in Nigeria and welcomes members worldwide. People can share updates, discover services, explore items for sale and connect with people. Some features, such as Groups, are still being improved."],
   ["Is it free to join VerifiedNG?", "Yes. Creating a member account is free. You can explore community features after signing in."],
   ["Do I need to share my location?", "No. Location features are optional. You can choose an area when you want to discover nearby posts, services or listings."],
   ["How do I find a service provider?", "Use Search to explore services and read provider profiles. Ask questions, confirm experience and check work before hiring."],
@@ -141,7 +141,7 @@ export default function PublicSite({ page = "home", loggedIn = false, theme = "s
             <div className="public-preview-top"><Brand/><span>Illustrative preview</span></div>
             <div className="public-preview-tabs"><span className="on"><Compass size={14}/> Home</span><span><Search size={14}/> Search</span><span><ShoppingBag size={14}/> For Sale</span></div>
             <article className="public-preview-post">
-              <div className="public-preview-author"><span className="public-preview-avatar">V</span><div><strong>Your neighbourhood</strong><small>Community conversation · Across Nigeria</small></div><span className="public-preview-more">•••</span></div>
+              <div className="public-preview-author"><span className="public-preview-avatar">V</span><div><strong>Your neighbourhood</strong><small>Community conversation · Across countries</small></div><span className="public-preview-more">•••</span></div>
               <h3>What's happening in your community?</h3>
               <p>Share updates, ask questions and find helpful people.</p>
               <div className="public-preview-scene"><span className="public-scene-sun"/><span className="public-scene-road"/><span className="public-scene-building building-a"/><span className="public-scene-building building-b"/><span className="public-scene-building building-c"/><span className="public-scene-tree tree-a"/><span className="public-scene-tree tree-b"/><span className="public-scene-caption">Find what matters, right where you are.</span></div>
@@ -200,7 +200,7 @@ export default function PublicSite({ page = "home", loggedIn = false, theme = "s
       <div className="public-info-action"><Users size={27}/><div><h3>Ready to join?</h3><p>Create a free member account and find your community.</p></div><a className="public-button public-button-primary" href={appHref}>Join VerifiedNG <ArrowRight size={16}/></a></div>
     </main>}
 
-    {page === "about" && <main className="public-info-main public-container"><PageHeading eyebrow="OUR STORY" title="Built for the places and people that connect us." description="VerifiedNG is a Nigerian community platform designed to make everyday discovery, conversations and local connections easier."/>
+    {page === "about" && <main className="public-info-main public-container"><PageHeading eyebrow="OUR STORY" title="Built for the places and people that connect us." description="VerifiedNG started in Nigeria and welcomes people worldwide, making everyday discovery, conversations and local connections easier."/>
       <div className="public-info-feature"><div><span className="public-eyebrow">WHY WE EXIST</span><h2>Good connections change everyday life.</h2><p>Finding a trusted recommendation, the right service professional or someone nearby who has the answer should feel easier. We are building a place where people can connect through useful conversations, local knowledge and clearer information.</p><p>Our vision has grown beyond a service directory: VerifiedNG brings public community posts, local discovery, marketplace listings and interest-based groups together in one experience.</p></div><div className="public-info-highlight"><Globe2 size={35}/><h3>Local roots. Wider connections.</h3><p>Discover what's happening around the world, then narrow the conversation when you want to focus on your own area.</p></div></div>
       <div className="public-values"><div><ShieldCheck size={22}/><h3>Trust with transparency</h3><p>We distinguish between unverified accounts, applications under review and verified members.</p></div><div><Users size={22}/><h3>Community first</h3><p>We value helpful conversations and respect for neighbours, customers and service providers.</p></div><div><Compass size={22}/><h3>Useful discovery</h3><p>We want finding opportunities, services and information to be simple and relevant.</p></div></div>
       <p className="public-info-note">VerifiedNG is evolving. Some features are being improved and reviewed as the community grows; we won't treat a profile or badge as a guarantee.</p>
