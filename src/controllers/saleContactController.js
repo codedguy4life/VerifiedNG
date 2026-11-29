@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const SaleItem = require("../models/SaleItem");
 const SaleInquiry = require("../models/SaleInquiry");
 const SaleReport = require("../models/SaleReport");
+const { notifyActivity } = require("../services/activityNotifications");
 const validId = (id) => mongoose.isValidObjectId(id);
 const clean = (input) => typeof input === "string" ? input.trim() : "";
 const participant = (user) => user && ({ _id: user._id, fullName: user.fullName, isVerified: Boolean(user.isVerified) });
@@ -82,6 +83,9 @@ async function contact(req, res) {
       { $setOnInsert: { seller: item.seller }, $push: { messages: { sender: req.user.id, text } } },
       { new: true, upsert: true, runValidators: true },
     );
+    await notifyActivity({ recipientId: conversation.seller, actorId: req.user.id,
+      type: "marketplace_message", targetId: conversation._id,
+      dedupeKey: "sale:message:" + String(conversation.messages[conversation.messages.length - 1]._id) });
     res.status(201).json({ message: "Message sent.", threadId: conversation._id });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ message: "Please retry your message." });
@@ -100,6 +104,9 @@ async function reply(req, res) {
       { new: true, runValidators: true },
     );
     if (!conversation) return res.status(404).json({ message: "Conversation not found." });
+    await notifyActivity({ recipientId: String(conversation.seller) === String(req.user.id) ? conversation.buyer : conversation.seller,
+      actorId: req.user.id, type: "marketplace_message", targetId: conversation._id,
+      dedupeKey: "sale:message:" + String(conversation.messages[conversation.messages.length - 1]._id) });
     res.status(201).json({ message: "Reply sent." });
   } catch (error) { console.error("Sale reply:", error); res.status(500).json({ message: "Could not send reply." }); }
 }
