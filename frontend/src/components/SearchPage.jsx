@@ -152,7 +152,7 @@ export default function SearchPage({ area = "", user, initialTab = "all", mode =
                     <span className="discovery-result-icon"><Users size={20} /></span>
                     <span className="discovery-result-info">
                       <strong>{provider.fullName || "Service provider"} {provider.isVerified && <ShieldCheck size={15} aria-label="Verified" />}</strong>
-                      <small>{provider.category || "Services"} · {[provider.city, provider.state].filter(Boolean).join(", ") || "Nigeria"}</small>
+                      <small>{provider.category || "Services"} · {[provider.city, provider.state, provider.country || "Nigeria"].filter(Boolean).join(", ") || "Location not provided"}</small>
                       <span>{(provider.bio || provider.skills?.join(", ") || "View provider profile").slice(0, 130)}</span>
                     </span>
                     <ArrowRight size={17} />
@@ -170,7 +170,7 @@ export default function SearchPage({ area = "", user, initialTab = "all", mode =
                     <span className="discovery-result-icon"><MessageCircle size={20} /></span>
                     <span className="discovery-result-info">
                       <strong>{post.category || "Community"} · {post.author?.fullName || "Member"}</strong>
-                      <small>{[post.location?.city, post.location?.state].filter(Boolean).join(", ") || "Nigeria"}</small>
+                      <small>{[post.location?.city, post.location?.state, post.location?.country || "Nigeria"].filter(Boolean).join(", ") || "Location not provided"}</small>
                       <span>{post.text || (post.imageUrl || post.videoUrl ? "Media post" : "Community update")}</span>
                     </span>
                   </article>
