@@ -1108,6 +1108,18 @@ export default function App() {
             onOpenHireRequests={() => { setCurrentView("hire-requests"); setActiveTab("home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
             onOpenPost={openActivityPost}
             onOpenGroup={openActivityGroup}
+            onOpenActivity={(item) => {
+              if (item.destination === "sale") {
+                setRecommendedItem(null);
+                setSaleInboxRequested(true);
+                setCurrentView("sale");
+                setActiveTab("sale");
+              } else if (item.destination === "verification" || item.destination === "provider-apply") {
+                setCurrentView(item.destination);
+                setActiveTab("home");
+              }
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
             onNotificationChange={refreshUnreadNotifications}
           />
         </main>
