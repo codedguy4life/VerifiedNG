@@ -28,6 +28,7 @@ const updateProfile = async (req, res) => {
       "phone",
       "state",
       "city",
+      "country",
       "bio",
       "profilePhoto",
       "category",
@@ -44,9 +45,9 @@ const updateProfile = async (req, res) => {
         });
       }
       const value = body[field].trim();
-      if (["fullName", "phone"].includes(field) && !value) {
+      if (["fullName", "phone", "country"].includes(field) && !value) {
         return res.status(400).json({
-          message: `${field === "fullName" ? "Full name" : "Phone number"} cannot be empty`,
+          message: `${field === "fullName" ? "Full name" : field === "country" ? "Country" : "Phone number"} cannot be empty`,
         });
       }
       if (field === "fullName" && value.length > 100) {
@@ -58,7 +59,7 @@ const updateProfile = async (req, res) => {
       if (field === "bio" && value.length > 1000) {
         return res.status(400).json({ message: "Bio must be 1000 characters or fewer" });
       }
-      if (["category", "state", "city"].includes(field) && value.length > 80) {
+      if (["category", "state", "city", "country"].includes(field) && value.length > 80) {
         return res.status(400).json({ message: field + " must be 80 characters or fewer" });
       }
       if (field === "price" && value.length > 80) {
