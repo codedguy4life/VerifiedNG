@@ -95,7 +95,7 @@ function validateStep(step) {
     if (!phone) {
       showFieldError("phoneInput", "Please enter your phone number");
       isValid = false;
-    } else if (!/^0[7-9][0-1]\d{8}$/.test(phone)) {
+    } else if (!/^\+?[0-9][0-9 ()-]{5,24}$/.test(phone)) {
       showFieldError(
         "phoneInput",
         "Enter a valid international phone number, e.g. +2348012345678.",
