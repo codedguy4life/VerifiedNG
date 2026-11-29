@@ -94,10 +94,13 @@ const getFeed = async (req, res) => {
         countryFilter("location.country", areaParts.slice(2).join(", ")),
       ] };
     } else if (areaParts.length > 1) {
-      selectedLocation = {
-        "location.city": new RegExp("^" + escapeRegex(areaParts[0]) + "$", "i"),
-        "location.state": new RegExp("^" + escapeRegex(areaParts[1]) + "$", "i"),
-      };
+      selectedLocation = { $and: [
+        { "location.city": new RegExp("^" + escapeRegex(areaParts[0]) + "$", "i") },
+        { $or: [
+          { "location.state": new RegExp("^" + escapeRegex(areaParts[1]) + "$", "i") },
+          countryFilter("location.country", areaParts[1]),
+        ] },
+      ] };
     } else if (areaParts.length === 1) {
       const match = new RegExp("^" + escapeRegex(areaParts[0]) + "$", "i");
       selectedLocation = { $or: [{ "location.city": match }, { "location.state": match }] };
