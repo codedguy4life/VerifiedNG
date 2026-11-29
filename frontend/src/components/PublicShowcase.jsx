@@ -27,7 +27,7 @@ function FeedPreview() {
       <article className="public-showcase-post">
         <header>
           <span className="public-showcase-avatar">V</span>
-          <div><strong>Community update</strong><small>Across Nigeria · Example post</small></div>
+          <div><strong>Community update</strong><small>Across communities · Example post</small></div>
           <span className="public-showcase-post-dots">•••</span>
         </header>
         <p>Need a recommendation in your area? Ask the community.</p>
@@ -85,7 +85,7 @@ const sections = [
     id: "feed",
     eyebrow: "COMMUNITY POSTS",
     title: "See what's happening.",
-    description: "See what people are talking about across Nigeria. Want posts closer to home? Choose your area.",
+    description: "See what people are talking about across VerifiedNG. Want posts closer to home? Choose your area.",
     action: "Join the conversation",
     Visual: FeedPreview,
   },
