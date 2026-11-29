@@ -1,5 +1,6 @@
 const User = require("../models/user");
 const VerificationRequest = require("../models/VerificationRequest");
+const { notifyActivity } = require("../services/activityNotifications");
 
 function isAdmin(user) {
   // Immutable database user IDs, not emails: registration does not yet verify
@@ -101,6 +102,8 @@ async function review(req, res) {
         throw approvalError;
       }
     }
+    await notifyActivity({ recipientId: request.user, type: "verification_review", targetId: request._id,
+      status: decision, dedupeKey: "verification:review:" + String(request._id) + ":" + new Date(request.reviewedAt).getTime() });
     res.json({ message: decision === "approved" ? "Account approved." : "Request declined.", status: decision });
   } catch (error) {
     if (error?.name === "CastError") return res.status(404).json({ message: "Pending request not found." });
