@@ -6,14 +6,14 @@ export const LOGO_URL = SITE_URL + "/branding/verifiedng-logo.png";
 export const ROUTES = Object.freeze({
   "/": {
     page: "home",
-    title: "VerifiedNG | Nigerian Communities, Local Services & Marketplace",
-    description: "Join community conversations across Nigeria. Discover local service providers, explore items for sale and connect with people on VerifiedNG.",
+    title: "VerifiedNG | Communities, Local Services & Marketplace",
+    description: "Join community conversations around the world. Discover local service providers, explore items for sale and connect with people on VerifiedNG.",
     index: true
   },
   "/about": {
     page: "about",
-    title: "About VerifiedNG | A Community Platform for Nigeria",
-    description: "Learn why VerifiedNG brings community conversations, local discovery, service providers and marketplace listings together in Nigeria.",
+    title: "About VerifiedNG | Community Connections Around the World",
+    description: "Learn why VerifiedNG brings community conversations, local discovery, service providers and marketplace listings together across countries.",
     index: true
   },
   "/how-it-works": {
@@ -24,7 +24,7 @@ export const ROUTES = Object.freeze({
   },
   "/become-a-provider": {
     page: "become-a-provider",
-    title: "Become a Service Provider in Nigeria | VerifiedNG",
+    title: "Become a Service Provider | VerifiedNG",
     description: "Apply to offer your services on VerifiedNG. Create a free member account, describe your work and submit an application for manual review.",
     index: true
   },
@@ -77,7 +77,7 @@ export function getStructuredData(path) {
     "url": pageUrl(path),
     "name": info.title,
     "description": info.description,
-    "inLanguage": "en-NG",
+    "inLanguage": "en",
     "isPartOf": { "@id": SITE_URL + "/#website" }
   };
   if (path !== "/") return [page];
@@ -87,7 +87,7 @@ export function getStructuredData(path) {
       "@id": SITE_URL + "/#website",
       "url": SITE_URL + "/",
       "name": SITE_NAME,
-      "inLanguage": "en-NG",
+      "inLanguage": "en",
       "publisher": { "@id": SITE_URL + "/#organization" }
     },
     {
@@ -96,8 +96,8 @@ export function getStructuredData(path) {
       "name": SITE_NAME,
       "url": SITE_URL + "/",
       "logo": { "@type": "ImageObject", "url": LOGO_URL },
-      "description": "A Nigerian platform for community conversations, local discovery, service providers and marketplace listings.",
-      "areaServed": { "@type": "Country", "name": "Nigeria" }
+      "description": "A community platform founded in Nigeria, welcoming people across countries to discover services, share posts and explore listings.",
+      "areaServed": { "@type": "Place", "name": "Worldwide" }
     },
     page
   ];
