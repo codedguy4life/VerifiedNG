@@ -5,7 +5,7 @@ import PostCard from "./PostCard.jsx";
 import "./group-moderation.css";
 
 const categories = ["General", "Neighbourhood", "Business", "Learning", "Family", "Sports", "Interests"];
-const location = (group) => [group.city, group.state].filter(Boolean).join(", ") || "Across Nigeria";
+const location = (group) => [group.city, group.state, group.country || "Nigeria"].filter(Boolean).join(", ");
 
 export default function GroupsPage({ user, onOpenVerification, initialGroupId = null, onSelectedGroupChange }) {
   const [verified, setVerified] = useState(Boolean(user?.isVerified));
