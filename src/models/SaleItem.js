@@ -19,7 +19,9 @@ const saleItemSchema = new mongoose.Schema({
   category: { type: String, required: true, enum: Object.keys(CATEGORIES) },
   subcategory: { type: String, trim: true, maxlength: 60, default: "" },
   price: { type: Number, required: true, min: 0, max: 1000000000 },
+  currency: { type: String, trim: true, uppercase: true, match: /^[A-Z]{3}$/, default: "NGN" },
   imageUrl: { type: String, trim: true, maxlength: 500, default: "" },
+  country: { type: String, trim: true, maxlength: 80, default: "Nigeria" },
   city: { type: String, trim: true, maxlength: 80, default: "" },
   state: { type: String, trim: true, maxlength: 80, default: "" },
   // Approximate (~1 km) seller-selected location only. No exact home addresses.
