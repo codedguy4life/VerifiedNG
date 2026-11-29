@@ -43,6 +43,12 @@ test("FAQ guide is readable without JavaScript", () => {
   assert.match(html, /Is it free to join VerifiedNG\?/);
   assert.match(html, /provider applications/i);
 });
+test("the member app uses a clear brand-first browser title", () => {
+  const app = read("../dist/app/index.html");
+  assert.match(app, /<title>VerifiedNG \| Community Feed<\/title>/);
+  assert.doesNotMatch(app, /<title>Your Community \| VerifiedNG<\/title>/);
+});
+
 test("private account routes do not expose public SEO metadata", () => {
   for (const pathname of Object.keys(PRIVATE_ROUTES)) {
     const html = built(pathname);
