@@ -2,16 +2,8 @@ import { useEffect, useState } from "react";
 import { MapPin, Save, UserRound, X } from "lucide-react";
 import { api } from "../lib/api.js";
 
-const states = [
-  "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue",
-  "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu",
-  "Federal Capital Territory", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano",
-  "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger",
-  "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto",
-  "Taraba", "Yobe", "Zamfara",
-];
-
 export default function ProfileEditor({ user, onClose, onSaved, postingBlocked = false }) {
+  const [country, setCountry] = useState(user?.country || "Nigeria");
   const [state, setState] = useState(user?.state || "");
   const [city, setCity] = useState(user?.city || "");
   const [fullName, setFullName] = useState(user?.fullName || "");
@@ -30,8 +22,8 @@ export default function ProfileEditor({ user, onClose, onSaved, postingBlocked =
   async function save(event) {
     event.preventDefault();
     setError("");
-    if (!state) {
-      setError("Choose your Nigerian state or the FCT to continue.");
+    if (!country.trim()) {
+      setError("Enter your country to continue.");
       return;
     }
     if (!fullName.trim()) {
@@ -43,7 +35,8 @@ export default function ProfileEditor({ user, onClose, onSaved, postingBlocked =
       const result = await api("/api/user/profile", {
         method: "PUT",
         body: JSON.stringify({
-          state,
+          country: country.trim(),
+          state: state.trim(),
           city: city.trim(),
           fullName: fullName.trim(),
           bio: bio.trim(),
@@ -76,20 +69,20 @@ export default function ProfileEditor({ user, onClose, onSaved, postingBlocked =
             Full name
             <input autoComplete="name" value={fullName} maxLength={100} required onChange={(e) => setFullName(e.target.value)} />
           </label>
+          <label>Country <span aria-hidden="true">*</span>
+            <input autoComplete="country-name" value={country} maxLength={80} required placeholder="e.g. Nigeria, Ghana, Canada" onChange={(e) => setCountry(e.target.value)} />
+          </label>
           <div className="profile-editor-fields">
             <label>
-              State / FCT <span aria-hidden="true">*</span>
-              <select value={state} required onChange={(e) => setState(e.target.value)}>
-                <option value="">Choose state</option>
-                {states.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
+              State / region / province
+              <input value={state} maxLength={80} placeholder="e.g. Lagos, Greater Accra, Ontario" onChange={(e) => setState(e.target.value)} />
             </label>
             <label>
               City / neighbourhood
               <input value={city} maxLength={80} placeholder="e.g. Ikeja" onChange={(e) => setCity(e.target.value)} />
             </label>
           </div>
-          <p className="profile-editor-privacy"><MapPin size={15} /> Your state and city may appear on your community posts. Never enter your full home address.</p>
+          <p className="profile-editor-privacy"><MapPin size={15} /> Your country, region and city may appear on your community posts. Never enter your full home address.</p>
           <label>
             About you <span className="profile-editor-optional">(optional)</span>
             <textarea value={bio} maxLength={1000} rows={3} placeholder="Tell your neighbours a little about yourself" onChange={(e) => setBio(e.target.value)} />
