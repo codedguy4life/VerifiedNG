@@ -3544,3 +3544,13 @@ a.notification-story:hover { border-color: #b7d8c5; }
 .activity-highlight { margin-bottom:18px; }
 .activity-highlight-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #b7e6ca; background:#e8f8ef; border-radius:12px 12px 0 0; padding:10px 14px; color:#135b34; font-size:13px; }
 .activity-highlight-bar button { border:0; background:transparent; font:inherit; color:#135b34; font-weight:800; cursor:pointer; text-decoration:underline; }
+
+/* Optional alternative sign-in: Google. Existing email/password form is unchanged. */
+.verifiedng-google-entry { margin: 18px 0 4px; }
+.verifiedng-auth-divider { color: var(--text-muted, #6b7280); text-align: center; margin-bottom: 12px; font-size: .875rem; }
+.verifiedng-google-button { width: 100%; min-height: 44px; padding: 10px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; border: 1px solid #d4d9df; color: #1f2937; border-radius: 10px; font: 600 14px "Inter", sans-serif; cursor: pointer; }
+.verifiedng-google-button:hover:not(:disabled) { border-color: #6b7280; background: #f8fafc; }
+.verifiedng-google-button:disabled { opacity: .6; cursor: not-allowed; }
+.verifiedng-google-g { font-weight: 800; font-size: 18px; color: #4285f4; }
+.verifiedng-google-state { font-weight: 600; color: #128346; }
+.verifiedng-google-settings { margin: 14px 0 20px; }
