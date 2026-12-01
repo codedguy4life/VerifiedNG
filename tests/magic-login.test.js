@@ -29,6 +29,7 @@ describe("Passwordless email sign-in", () => {
   };
   let userId;
   let oldConfig;
+  let firstEmailLink;
 
   beforeAll(async () => {
     oldConfig = {
@@ -68,6 +69,7 @@ describe("Passwordless email sign-in", () => {
     expect(known.body.message).toEqual(ordinary.body.message);
     expect(sendMagicLoginEmail).toHaveBeenCalledTimes(1);
     const { signInLink } = sendMagicLoginEmail.mock.calls[0][0];
+    firstEmailLink = signInLink;
     const parsed = new URL(signInLink);
     expect(parsed.pathname).toBe("/login");
     expect(parsed.search).toBe("");
@@ -81,15 +83,12 @@ describe("Passwordless email sign-in", () => {
   });
 
   test("cooldown stops repeated email and keeps original link active", async () => {
-    const original = sendMagicLoginEmail.mock.calls[0]?.[0];
     // The previous test's link is still active; asking again must not re-send.
     const response = await requestLink();
     expect(response.status).toBe(200);
     expect(sendMagicLoginEmail).not.toHaveBeenCalled();
-    if (original) {
-      const redeemed = await redeem(original.signInLink);
-      expect(redeemed.status).toBe(200);
-    }
+    const redeemed = await redeem(firstEmailLink);
+    expect(redeemed.status).toBe(200);
   });
 
   test("valid link signs in the existing provider once without changing verification or password", async () => {
