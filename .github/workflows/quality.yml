@@ -51,6 +51,9 @@ jobs:
       - name: Test Google sign-in and account linking UI
         working-directory: frontend
         run: node --test tests/google-auth-ui.test.mjs
+      - name: Test passwordless email login UI
+        working-directory: frontend
+        run: node --test tests/magic-login-ui.test.mjs
       - name: Build and prerender public pages
         working-directory: frontend
         run: npm run build

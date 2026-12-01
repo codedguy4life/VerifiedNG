@@ -3545,6 +3545,9 @@ a.notification-story:hover { border-color: #b7d8c5; }
 .activity-highlight-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #b7e6ca; background:#e8f8ef; border-radius:12px 12px 0 0; padding:10px 14px; color:#135b34; font-size:13px; }
 .activity-highlight-bar button { border:0; background:transparent; font:inherit; color:#135b34; font-weight:800; cursor:pointer; text-decoration:underline; }
 
+/* Optional alternative sign-in: passwordless links and Google. Password form remains. */
+.auth-entry-email-option{display:block;margin:12px auto 0;padding:10px 12px;border:1px solid #c9ded2;border-radius:10px;background:transparent;color:var(--green-dark);font:700 13px "Inter",sans-serif;cursor:pointer}
+.auth-entry-email-option:hover{background:#edf8f1}
 /* Optional alternative sign-in: Google. Existing email/password form is unchanged. */
 .verifiedng-google-entry { margin: 18px 0 4px; }
 .verifiedng-auth-divider { color: var(--text-muted, #6b7280); text-align: center; margin-bottom: 12px; font-size: .875rem; }
