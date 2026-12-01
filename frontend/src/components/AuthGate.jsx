@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, MapPin, ShieldCheck, Users } from "lucide-react";
 import { api } from "../lib/api.js";
 import BrandLogo from "./BrandLogo.jsx";
+import GoogleSignIn from "./GoogleSignIn.jsx";
 import ThemeToggleButton from "./ThemeToggleButton.jsx";
 import { resolveTheme, systemPrefersDark } from "../lib/theme.js";
 
@@ -18,10 +19,11 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
   const [show,setShow] = useState(false);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
+  const [googlePending, setGooglePending] = useState(null);
   const value = (name) => fields[name];
   const change = (name) => (event) => setFields((current) => ({...current,[name]:event.target.value}));
   function switchMode(next) {
-    setMode(next);setError("");setNotice("");setShow(false);
+    setMode(next);setError("");setNotice("");setShow(false);setGooglePending(null);
     if(mode==="reset" && next!=="reset") {onResetFinished();}
     const nextParam = new URLSearchParams(window.location.search).get("next") === "provider" ? "?next=provider" : "";
     const route = next==="signup" ? "/signup" : next==="forgot" ? "/forgot-password" : "/login";
@@ -58,6 +60,38 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
     } catch(err) {setError(err.name==="TimeoutError" || err.name==="AbortError" ? "The email request took too long. Please try again shortly." : (err.message||"Request failed. Please try again."));}
     finally {setBusy(false);}
   }
+  async function finishGoogleSignup(event) {
+    event.preventDefault(); if (busy || !googlePending) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      if (!acceptedTerms) throw new Error("Accept the Terms and Privacy Policy to create an account.");
+      const result = await api("/api/auth/google/complete", {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        body: JSON.stringify({
+          signupToken: googlePending.signupToken,
+          phone: value("phone").trim(), country: value("country").trim(),
+          state: value("state").trim(), city: value("city").trim(),
+          termsAccepted: true,
+        }),
+      });
+      if (!result.token || !result.user) throw new Error("Google signup could not be completed.");
+      setGooglePending(null); setAcceptedTerms(false);
+      onAuthenticated(result);
+    } catch (cause) { setError(cause.message || "Could not finish Google signup."); }
+    finally { setBusy(false); }
+  }
+  function googleSuccess(response) {
+    setError(""); setNotice("");
+    if (response.requiresSignup && response.signupToken) {
+      setGooglePending(response);
+      setFields((current) => ({ ...current, fullName: response.name || "",
+        email: response.email || "", password: "", confirm: "" }));
+      return;
+    }
+    if (response.token && response.user) { onAuthenticated(response); return; }
+    setError("Google sign-in response was incomplete. Try again.");
+  }
   const login=mode==="login",signup=mode==="signup",forgot=mode==="forgot",reset=mode==="reset";
   const field=(label,name,props={})=><label key={name}>{label}<input value={value(name)} onChange={change(name)} required {...props}/></label>;
   return <main className="auth-entry">
@@ -77,7 +111,21 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
         <p>{signup?"Create a free member account to get started.":login?"Sign in with your email address or phone number.":forgot?"Enter your email. We'll send you a reset link if an account exists.":"Enter and confirm a new password."}</p>
         {error&&<p className="auth-entry-error" role="alert">{error}</p>}
         {notice&&<p className="auth-entry-success" role="status">{notice}</p>}
-        <form className="auth-entry-form" onSubmit={submit}>
+        {googlePending && (
+          <form className="auth-entry-form" onSubmit={finishGoogleSignup}>
+            <p className="auth-entry-hint">Google verified <strong>{googlePending.email}</strong>. Finish setting up your new VerifiedNG member account.</p>
+            {field("Phone number (include country code)","phone",{type:"tel",autoComplete:"tel",minLength:7,maxLength:30,placeholder:"+2348012345678"})}
+            {field("Country","country",{autoComplete:"country-name",maxLength:80,placeholder:"Nigeria, Ghana, Canada..."})}
+            <div className="auth-entry-two">
+              {field("State / region","state",{required:false,maxLength:80,placeholder:"e.g. Lagos"})}
+              {field("City or area","city",{required:false,maxLength:80,placeholder:"e.g. Ikeja"})}
+            </div>
+            <label className="auth-entry-consent"><input type="checkbox" required checked={acceptedTerms} onChange={(event)=>setAcceptedTerms(event.target.checked)}/><span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and have read the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span></label>
+            <button type="submit" className="auth-entry-submit" disabled={busy}>{busy ? "Creating account…" : "Finish Google signup"} <ArrowRight size={17}/></button>
+            <button type="button" className="auth-entry-forgot" onClick={() => {setGooglePending(null);setAcceptedTerms(false);}}>Use email and password instead</button>
+          </form>
+        )}
+        {!googlePending && <form className="auth-entry-form" onSubmit={submit}>
           {signup&&<>{field("Full name","fullName",{autoComplete:"name",minLength:2,maxLength:100,placeholder:"Your full name"})}
             {field("Email address","email",{type:"email",autoComplete:"email",maxLength:200,placeholder:"you@example.com"})}
             {field("Phone number (include country code)","phone",{type:"tel",autoComplete:"tel",minLength:7,maxLength:30,placeholder:"+234 8012345678"})}
@@ -95,7 +143,13 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
           {signup&&<label className="auth-entry-consent"><input type="checkbox" required checked={acceptedTerms} onChange={(event)=>setAcceptedTerms(event.target.checked)}/><span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and have read the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span></label>}
           {login&&<button className="auth-entry-forgot" type="button" onClick={()=>{setFields(f=>({...f,email:value("identifier").includes("@")?value("identifier"):""}));switchMode("forgot");}}>Forgot password?</button>}
           <button className="auth-entry-submit" type="submit" disabled={busy}>{busy?"Please wait…":login?"Sign in":signup?"Create account":forgot?"Send reset link":"Reset password"} <ArrowRight size={17}/></button>
-        </form>
+        </form>}
+        {!googlePending && (signup || login) && (
+          <div className="verifiedng-google-entry">
+            <p className="verifiedng-auth-divider">or</p>
+            <GoogleSignIn disabled={busy} onSuccess={googleSuccess} onError={setError} />
+          </div>
+        )}
         {login&&<p className="auth-entry-switch">New to VerifiedNG? <button type="button" onClick={()=>switchMode("signup")}>Create an account</button></p>}
         {signup&&<p className="auth-entry-switch">Already a member? <button type="button" onClick={()=>switchMode("login")}>Sign in</button></p>}
         {signup&&<p className="auth-entry-note"><ShieldCheck size={16}/> All new accounts start as members. Provider applications are reviewed separately; no account becomes a verified provider automatically.</p>}

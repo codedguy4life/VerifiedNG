@@ -22,6 +22,10 @@ const userSchema = new mongoose.Schema(
       minlength: 6,
     },
 
+    // Stable Google subject, not email, is the identity-link key.
+    // Sparse keeps existing password-only accounts unchanged.
+    googleSub: { type: String, trim: true, unique: true, sparse: true, default: undefined },
+
     // Incremented when credentials change so previously issued JWTs stop working.
     tokenVersion: {
       type: Number,

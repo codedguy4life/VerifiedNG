@@ -38,6 +38,7 @@ import { applyTheme, normalizeTheme, readThemePreference, resolveTheme, saveThem
 import ThemePicker from "./components/ThemePicker.jsx";
 import ThemeToggleButton from "./components/ThemeToggleButton.jsx";
 import AuthGate from "./components/AuthGate.jsx";
+import GoogleAccountSettings from "./components/GoogleAccountSettings.jsx";
 import PublicSite from "./components/PublicSite.jsx";
 import BrandLogo from "./components/BrandLogo.jsx";
 import ProviderApplyPage from "./components/ProviderApplyPage.jsx";
@@ -971,6 +972,7 @@ export default function App() {
               </div>
               <h2>Your preferences</h2>
               <p>These preferences are saved in this browser on this device.</p>
+              <GoogleAccountSettings />
               <div className="setting-theme">
                 <strong>Appearance</strong>
                 <small>Choose how VerifiedNG looks on this device.</small>
