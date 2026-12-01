@@ -6,6 +6,8 @@ const cors = require("cors");
 require("dotenv").config();
 
 const app = express();
+// Render routes requests through one trusted reverse proxy; request throttling uses the visitor IP.
+app.set("trust proxy", 1);
 const frontendRoot = path.join(__dirname, "..");
 
 app.use(
