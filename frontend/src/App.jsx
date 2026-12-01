@@ -142,6 +142,9 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [resetMode, setResetMode] = useState(() => new URLSearchParams(window.location.search).has("reset_token"));
+  // A login email link is allowed to switch accounts even if another user is signed in.
+  const [magicMode, setMagicMode] = useState(() =>
+    window.location.pathname === "/login" && window.location.hash.startsWith("#magic_token="));
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -451,6 +454,7 @@ export default function App() {
     }
   }
   function onAuthenticated(result) {
+    setMagicMode(false);
     localStorage.setItem("token", result.token);
     localStorage.setItem("user", JSON.stringify(result.user));
     setToken(result.token);
@@ -669,8 +673,8 @@ export default function App() {
   if (!resetMode && !token && path === "/") return null; // The classic homepage is served as static HTML, never a React marketing fallback.
   if (!resetMode && !token && path === "/app" && !window.location.search) return <AuthGate theme={theme} onThemeChange={changeTheme} onAuthenticated={onAuthenticated} />;
   if (!resetMode && !token && path === "/become-a-provider") return <PublicSite page="become-a-provider" theme={theme} onThemeChange={changeTheme} />;
-  if (!token || resetMode) {
-    return <AuthGate theme={theme} onThemeChange={changeTheme} onAuthenticated={onAuthenticated} onResetFinished={() => {
+  if (!token || resetMode || magicMode) {
+    return <AuthGate theme={theme} onThemeChange={changeTheme} onAuthenticated={onAuthenticated} onMagicFinished={() => setMagicMode(false)} onResetFinished={() => {
       window.history.replaceState(null, "", window.location.pathname);
       setResetMode(false);
       signOut();
