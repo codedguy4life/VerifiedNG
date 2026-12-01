@@ -14,21 +14,17 @@ const validEmail = (value) =>
   typeof value === "string" && value.length <= 200 &&
   /^\S+@\S+\.\S+$/.test(value.trim());
 
-// Each limiter key includes the action and a keyed digest of the requesting IP.
-// Mongo aggregation update atomically increments and rolls over a 15-minute window.
+// The key includes a fixed 15-minute bucket and a keyed digest of the request IP.
+// A regular atomic $inc works with Mongoose; Mongo TTL removes old bucket records.
 async function withinRateLimit(req, purpose, limit) {
-  const now = new Date();
-  const until = new Date(now.getTime() + RATE_WINDOW_MS);
+  const bucket = Math.floor(Date.now() / RATE_WINDOW_MS);
   const address = String(req.ip || req.socket?.remoteAddress || "unknown");
   const key = crypto.createHmac("sha256", process.env.JWT_SECRET)
-    .update("magic:" + purpose + ":" + address).digest("hex");
-  const inWindow = { $gt: ["$expiresAt", now] };
+    .update("magic:" + purpose + ":" + bucket + ":" + address).digest("hex");
+  const until = new Date((bucket + 2) * RATE_WINDOW_MS);
   const doc = await AuthRequestThrottle.findOneAndUpdate(
     { key },
-    [{ $set: {
-      count: { $cond: [inWindow, { $add: [{ $ifNull: ["$count", 0] }, 1] }, 1] },
-      expiresAt: { $cond: [inWindow, "$expiresAt", until] },
-    } }],
+    { $inc: { count: 1 }, $setOnInsert: { expiresAt: until } },
     { upsert: true, new: true },
   );
   return doc.count <= limit;
