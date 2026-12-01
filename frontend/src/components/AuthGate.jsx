@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, MapPin, ShieldCheck, Users } from "lucide-react";
 import { api } from "../lib/api.js";
 import BrandLogo from "./BrandLogo.jsx";
@@ -9,10 +9,14 @@ import { resolveTheme, systemPrefersDark } from "../lib/theme.js";
 const query = new URLSearchParams(window.location.search);
 const resetToken = query.get("reset_token");
 const resetEmail = query.get("email");
+const magicHash = window.location.pathname === "/login" && window.location.hash.startsWith("#magic_token=")
+  ? new URLSearchParams(window.location.hash.slice(1)) : null;
+const initialMagicLink = magicHash && magicHash.get("magic_token") && magicHash.get("email")
+  ? { token: magicHash.get("magic_token"), email: magicHash.get("email") } : null;
 
-export default function AuthGate({ onAuthenticated, onResetFinished, theme = "system", onThemeChange = () => {} }) {
+export default function AuthGate({ onAuthenticated, onResetFinished, onMagicFinished = () => {}, theme = "system", onThemeChange = () => {} }) {
   const resolvedTheme = resolveTheme(theme, systemPrefersDark());
-  const [mode, setMode] = useState(() => resetToken ? "reset" : window.location.pathname === "/signup" ? "signup" : window.location.pathname === "/forgot-password" ? "forgot" : "login");
+  const [mode, setMode] = useState(() => initialMagicLink ? "magic-confirm" : resetToken ? "reset" : window.location.pathname === "/signup" ? "signup" : window.location.pathname === "/forgot-password" ? "forgot" : query.get("passwordless") === "1" ? "magic" : "login");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [fields, setFields] = useState({identifier:"",loginPassword:"",fullName:"",email:resetEmail || "",phone:"",country:"",state:"",city:"",password:"",confirm:""});
   const [busy,setBusy] = useState(false);
@@ -20,14 +24,21 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
   const [googlePending, setGooglePending] = useState(null);
+  const [magicLink, setMagicLink] = useState(initialMagicLink);
+  useEffect(() => {
+    // Do not leave the bearer link in address bar/history after opening it.
+    // Unlike query parameters, fragments are never sent to the backend.
+    if (initialMagicLink) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, []);
   const value = (name) => fields[name];
   const change = (name) => (event) => setFields((current) => ({...current,[name]:event.target.value}));
   function switchMode(next) {
     setMode(next);setError("");setNotice("");setShow(false);setGooglePending(null);
     if(mode==="reset" && next!=="reset") {onResetFinished();}
+    if(mode==="magic-confirm" && next!=="magic-confirm") { setMagicLink(null); onMagicFinished(); }
     const nextParam = new URLSearchParams(window.location.search).get("next") === "provider" ? "?next=provider" : "";
     const route = next==="signup" ? "/signup" : next==="forgot" ? "/forgot-password" : "/login";
-    window.history.replaceState(null,"",route + nextParam);
+    window.history.replaceState(null,"",route + (next==="magic" ? "?passwordless=1" : nextParam));
   }
   async function submit(event) {
     event.preventDefault();if(busy)return;setBusy(true);setError("");setNotice("");
@@ -47,6 +58,21 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
         })});
         if(!result.token||!result.user)throw new Error("Account created. Please sign in.");
         setFields(f=>({...f,password:"",confirm:""}));setAcceptedTerms(false);onAuthenticated(result);
+      } else if(mode==="magic") {
+        const result = await api("/api/auth/magic/request", {
+          method: "POST", signal: AbortSignal.timeout(75000),
+          body: JSON.stringify({ email: value("email").trim().toLowerCase() }),
+        });
+        setNotice(result.message || "If that account exists, check your email for a sign-in link.");
+      } else if(mode==="magic-confirm") {
+        if (!magicLink?.token || !magicLink?.email) throw new Error("Sign-in link is missing. Request a new one.");
+        const result = await api("/api/auth/magic/consume", {
+          method: "POST",
+          body: JSON.stringify({ email: magicLink.email, token: magicLink.token }),
+        });
+        if (!result.token || !result.user) throw new Error("Sign-in link could not be used. Request another.");
+        setMagicLink(null);
+        onAuthenticated(result);
       } else if(mode==="forgot") {
         const result=await api("/api/auth/forgot-password",{method:"POST",signal:AbortSignal.timeout(75000),body:JSON.stringify({email:value("email").trim().toLowerCase()})});
         setNotice(result.message||"If that email is registered, a reset link will be sent.");
@@ -92,7 +118,7 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
     if (response.token && response.user) { onAuthenticated(response); return; }
     setError("Google sign-in response was incomplete. Try again.");
   }
-  const login=mode==="login",signup=mode==="signup",forgot=mode==="forgot",reset=mode==="reset";
+  const login=mode==="login",signup=mode==="signup",forgot=mode==="forgot",reset=mode==="reset",magic=mode==="magic",magicConfirm=mode==="magic-confirm";
   const field=(label,name,props={})=><label key={name}>{label}<input value={value(name)} onChange={change(name)} required {...props}/></label>;
   return <main className="auth-entry">
     <aside className="auth-entry-hero">
@@ -106,9 +132,9 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
       <a href="/" className="auth-entry-brand auth-entry-mobile" aria-label="VerifiedNG home"><BrandLogo /></a>
       <div className="auth-entry-card">
         {!login&&<button className="auth-entry-back" type="button" onClick={()=>switchMode("login")}><ArrowLeft size={16}/> Back to sign in</button>}
-        <small>{signup?"JOIN VERIFIEDNG":login?"WELCOME BACK":"ACCOUNT RECOVERY"}</small>
-        <h2>{signup?"Join your community.":login?"Your community is waiting.":forgot?"Forgot your password?":"Set a new password."}</h2>
-        <p>{signup?"Create a free member account to get started.":login?"Sign in with your email address or phone number.":forgot?"Enter your email. We'll send you a reset link if an account exists.":"Enter and confirm a new password."}</p>
+        <small>{signup?"JOIN VERIFIEDNG":login?"WELCOME BACK":magic||magicConfirm?"EMAIL SIGN-IN":"ACCOUNT RECOVERY"}</small>
+        <h2>{signup?"Join your community.":login?"Your community is waiting.":magic?"Sign in with an email link.":magicConfirm?"Confirm your sign-in.":forgot?"Forgot your password?":"Set a new password."}</h2>
+        <p>{signup?"Create a free member account to get started.":login?"Sign in with your email address or phone number.":magic?"Enter the email linked to your VerifiedNG account. The link expires in 10 minutes.":magicConfirm?"This link is for "+magicLink?.email+". Only continue if you requested it.":forgot?"Enter your email. We'll send you a reset link if an account exists.":"Enter and confirm a new password."}</p>
         {error&&<p className="auth-entry-error" role="alert">{error}</p>}
         {notice&&<p className="auth-entry-success" role="status">{notice}</p>}
         {googlePending && (
@@ -133,8 +159,9 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
             <div className="auth-entry-two">{field("State / region","state",{required:false,maxLength:80,placeholder:"Lagos, Greater Accra, Ontario..."})}{field("City or area","city",{required:false,maxLength:80,placeholder:"Ikeja, Accra, Toronto..."})}</div></>
             <span className="auth-entry-hint">Your location helps us show nearby posts and services. You can update it later.</span></>}
           {login&&field("Email or phone","identifier",{autoComplete:"username",placeholder:"Your email or phone"})}
-          {forgot&&field("Account email","email",{type:"email",autoComplete:"email",placeholder:"you@example.com"})}
+          {(forgot||magic)&&field("Account email","email",{type:"email",autoComplete:"email",maxLength:200,placeholder:"you@example.com"})}
           {reset&&<label>Account email<input type="email" disabled readOnly value={resetEmail||""}/></label>}
+          {magicConfirm&&<p className="auth-entry-hint">We will sign in to the account shown above. This link works once only.</p>}
           {(signup||login||reset)&&<label>{reset?"New password":"Password"}<span className="auth-entry-password">
             <input type={show?"text":"password"} autoComplete={login?"current-password":"new-password"} value={value(login?"loginPassword":"password")} onChange={change(login?"loginPassword":"password")} required minLength={login?undefined:8} placeholder={login?"Your password":"At least 8 characters"}/>
             <button type="button" onClick={()=>setShow(v=>!v)} aria-label={show?"Hide password":"Show password"}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button>
@@ -142,8 +169,13 @@ export default function AuthGate({ onAuthenticated, onResetFinished, theme = "sy
           {(signup||reset)&&field("Confirm password","confirm",{type:show?"text":"password",autoComplete:"new-password",minLength:8,placeholder:"Repeat password"})}
           {signup&&<label className="auth-entry-consent"><input type="checkbox" required checked={acceptedTerms} onChange={(event)=>setAcceptedTerms(event.target.checked)}/><span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and have read the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span></label>}
           {login&&<button className="auth-entry-forgot" type="button" onClick={()=>{setFields(f=>({...f,email:value("identifier").includes("@")?value("identifier"):""}));switchMode("forgot");}}>Forgot password?</button>}
-          <button className="auth-entry-submit" type="submit" disabled={busy}>{busy?"Please wait…":login?"Sign in":signup?"Create account":forgot?"Send reset link":"Reset password"} <ArrowRight size={17}/></button>
+          <button className="auth-entry-submit" type="submit" disabled={busy}>{busy?"Please wait…":login?"Sign in":signup?"Create account":magic?"Email sign-in link":magicConfirm?"Confirm sign-in":forgot?"Send reset link":"Reset password"} <ArrowRight size={17}/></button>
         </form>}
+        {login&&!googlePending&&<button type="button" className="auth-entry-email-option" onClick={() => {
+          const identifier=value("identifier");
+          setFields(f=>({...f,email:identifier.includes("@")?identifier:""}));
+          switchMode("magic");
+        }}>Sign in with an email link instead</button>}
         {!googlePending && (signup || login) && (
           <div className="verifiedng-google-entry">
             <p className="verifiedng-auth-divider">or</p>
