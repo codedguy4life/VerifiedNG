@@ -36,4 +36,40 @@ async function sendPasswordResetEmail({ recipient, resetLink }) {
   }
 }
 
-module.exports = { sendPasswordResetEmail };
+// Send short-lived login links. HTML is kept separate from password-reset email
+// so each email explains exactly what action the user requested.
+async function sendMagicLoginEmail({ recipient, signInLink }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  if (!apiKey || !from) {
+    const error = new Error("Email login provider is not configured");
+    error.code = "MAIL_NOT_CONFIGURED";
+    throw error;
+  }
+  const response = await fetch(SEND_ENDPOINT, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + apiKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [recipient],
+      subject: "Your VerifiedNG sign-in link",
+      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px">
+        <h2>Sign in to VerifiedNG</h2>
+        <p>Someone requested a sign-in link for your account. It works once and expires in 10 minutes.</p>
+        <a href="${signInLink}" style="display:inline-block;background:#087044;color:white;padding:12px 20px;border-radius:8px;text-decoration:none">Sign in to VerifiedNG</a>
+        <p style="color:#52635a;font-size:13px">Only click if you requested this. Never forward this email or share the link. If it wasn't you, ignore this message.</p>
+      </div>`,
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) {
+    const error = new Error("Email provider returned HTTP " + response.status);
+    error.code = "MAIL_HTTP_" + response.status;
+    throw error;
+  }
+}
+
+module.exports = { sendPasswordResetEmail, sendMagicLoginEmail };
